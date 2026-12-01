@@ -39,17 +39,22 @@ NetSentinel liefert nmap aus Lizenzgründen nicht mit, kann eine vorhandene Inst
 pkg install nmap
 ```
 
-**2. Pfad herausfinden** (meist nicht nötig – siehe Schritt 3):
+**2. Pfad herausfinden** (meist nicht nötig – siehe Schritt 3) – direkt am Smartphone in Termux, ohne Computer:
 
 ```bash
-command -v nmap        # in Termux → /data/data/com.termux/files/usr/bin/nmap
+command -v nmap        # → /data/data/com.termux/files/usr/bin/nmap  (keine Ausgabe = nicht installiert)
 ```
 
-Andere Installationen (Magisk-Modul, eigene Binärdatei) lassen sich per Root-Shell suchen, z. B. vom PC aus:
+Andere Installationen (Magisk-Modul, eigene Binärdatei) mit Root suchen – ebenfalls in Termux; Magisk fragt dabei
+einmalig, ob Termux Root erhalten darf:
 
 ```bash
-adb shell su -c 'find /data/adb/modules /system /vendor /data/local -name nmap -type f 2>/dev/null'
+su -c 'find /data/adb/modules /system /vendor /data/local -name nmap -type f 2>/dev/null'
 ```
+
+Vom Computer aus funktioniert dasselbe mit vorangestelltem `adb shell` – dafür müssen die Android Platform Tools
+installiert sein (macOS: `brew install --cask android-platform-tools`, Debian/Ubuntu: `sudo apt install adb`) und
+auf dem Smartphone USB-Debugging aktiviert sein.
 
 **3. In der App eintragen:** *Einstellungen → Karte „nmap (optional, extern)“*
 
@@ -70,9 +75,9 @@ Buchstaben, Ziffern und `_ . - /` (keine Leerzeichen, kein `..`), die Datei muss
 **Funktioniert nicht?**
 
 * Button ausgegraut → es wurde kein Root gefunden (Magisk, KernelSU oder APatch nötig).
-* Gegenprobe in einer Root-Shell – genau so ruft die App nmap auf:
+* Gegenprobe in Termux – genau so ruft die App nmap auf:
   ```bash
-  adb shell su -c '/data/data/com.termux/files/usr/bin/nmap --version'
+  su -c 'LD_LIBRARY_PATH=/data/data/com.termux/files/usr/lib /data/data/com.termux/files/usr/bin/nmap --version'
   ```
   Erscheint „Nmap version …“, funktioniert es auch in der App.
 * Die Datei heißt anders (z. B. `nmap-7.95`) → in `nmap` umbenennen.
