@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetSentinel</string>
+    <string name="notif_channel_scan">Laufende Sicherheitsscans</string>
+    <string name="notif_channel_scan_desc">Fortschritt eines vom Nutzer gestarteten Netzwerkscans</string>
+    <string name="notif_channel_events">Netzwerkereignisse</string>
+    <string name="notif_cancel">Abbrechen</string>
+</resources>

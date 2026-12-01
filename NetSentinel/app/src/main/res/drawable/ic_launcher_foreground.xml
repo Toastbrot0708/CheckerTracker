@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Shield -->
+    <path android:fillColor="#1A00E5FF" android:strokeColor="#00E5FF" android:strokeWidth="2.6"
+        android:pathData="M54,22 L78,31 L78,52 C78,68 67.5,79.5 54,86 C40.5,79.5 30,68 30,52 L30,31 Z"/>
+    <!-- Network nodes -->
+    <path android:strokeColor="#39FF88" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:pathData="M54,44 L42,58 M54,44 L66,58 M42,58 L66,58 M54,44 L54,70"/>
+    <path android:fillColor="#00E5FF" android:pathData="M54,44m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"/>
+    <path android:fillColor="#39FF88" android:pathData="M42,58m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+    <path android:fillColor="#39FF88" android:pathData="M66,58m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+    <path android:fillColor="#B388FF" android:pathData="M54,70m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+</vector>

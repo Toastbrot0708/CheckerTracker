@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Klartext-HTTP ist für App-eigene Verbindungen verboten. Die Analyse von LAN-Geräten erfolgt über eigene
+     Socket-Implementierungen; Datenbank-Updates (NVD, CISA, FIRST, MITRE, GitHub) laufen ausschließlich über HTTPS
+     mit dem System-Truststore. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
