@@ -76,6 +76,11 @@ fun SettingsScreen(vm: MainViewModel, nav: NavHostController) {
                 InfoRow("Lösung", root.solution.label)
                 InfoRow("su-Version", root.version)
                 InfoRow("Manager-App", root.managerPackage)
+                InfoRow("Mount-Namespace", when (root.globalNamespace) {
+                    true -> "global (sieht auch Termux)"
+                    false -> "nur App (Termux-Dateien unsichtbar)"
+                    null -> null
+                })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                     if (root.suFound && !root.granted) Button(onClick = { vm.requestRoot() }) { Text("Root anfordern") }
                     OutlinedButton(onClick = { vm.redetectRoot() }) { Text("Erneut prüfen") }

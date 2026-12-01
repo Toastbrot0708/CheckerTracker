@@ -158,9 +158,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             c.root.state.value.nmapPath
         }
         val version = c.root.state.value.nmapVersion
+        // a root shell in the app's own mount namespace cannot see other apps' data (e.g. Termux) – say so
+        val nsHint = if (c.root.state.value.globalNamespace == false) " Die Root-Shell sieht nur die Daten von NetSentinel: In Magisk unter Einstellungen → Mount-Namespace-Modus „Globaler Namespace“ wählen und die App neu starten." else ""
         toast(when {
-            p == null && path != null -> "Unter $path gibt es keine ausführbare nmap-Datei, und an den Standardorten wurde nmap auch nicht gefunden."
-            p == null -> "nmap wurde an keinem Standardort gefunden – bitte den Pfad eintragen."
+            p == null && path != null -> "Unter $path gibt es keine ausführbare nmap-Datei, und an den Standardorten wurde nmap auch nicht gefunden.$nsHint"
+            p == null -> "nmap wurde an keinem Standardort gefunden – bitte den Pfad eintragen.$nsHint"
             path != null && p != path -> "$path ist nicht ausführbar – verwendet wird stattdessen $p"
             else -> "nmap gefunden: $p" + (version?.let { " (Version $it)" } ?: "")
         })

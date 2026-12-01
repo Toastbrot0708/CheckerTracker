@@ -57,7 +57,7 @@ Anthrazitfarbenes Dark-Design mit dezenten Neon-Akzenten (Cyan, Grün, Violett),
 ## 🚀 Schnellstart
 
 ```bash
-adb install -r dist/NetSentinel-1.0.0-release.apk
+adb install -r dist/NetSentinel-1.0.1-release.apk
 ```
 
 1. App öffnen → Nutzung nur für autorisierte Netze bestätigen

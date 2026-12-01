@@ -31,7 +31,7 @@ data class RootResult(val exitCode: Int, val output: String, val durationMs: Lon
  * Persistent root shell (one `su` process) executing only [RootCommand]s from the whitelist.
  * Every execution is recorded in the audit log (command label + rendered command + exit code + duration).
  */
-class RootShell(private val audit: AuditLogger?, private val shellCommand: List<String> = listOf("su")) {
+class RootShell(private val audit: AuditLogger?, val shellCommand: List<String> = listOf("su")) {
     private val mutex = Mutex()
     private var process: Process? = null
     private var writer: OutputStreamWriter? = null
@@ -46,6 +46,14 @@ class RootShell(private val audit: AuditLogger?, private val shellCommand: List<
             reader = BufferedReader(InputStreamReader(p.inputStream, Charsets.UTF_8))
             true
         }.getOrDefault(false)
+    }
+
+    /** Reads what a terminated shell printed (bounded in time and size). */
+    private fun drain(r: BufferedReader, timeoutMs: Long): String {
+        val sb = StringBuffer() // thread-safe: the reader thread may still be running after the timeout
+        val t = Thread { runCatching { while (sb.length < 8000) { val l = r.readLine() ?: break; sb.append(l).append('\n') } } }
+        t.start(); t.join(timeoutMs)
+        return sb.toString().trim()
     }
 
     fun stop() {
@@ -70,8 +78,10 @@ class RootShell(private val audit: AuditLogger?, private val shellCommand: List<
                 w.write("$rendered\n__ns_rc=\$?\necho \"\"\necho \"$marker \$__ns_rc\"\n")
                 w.flush()
             } catch (e: Exception) {
+                // the shell already exited (e.g. su denied or option unsupported) – keep its message for the caller
+                val early = drain(r, 1500)
                 stop()
-                return@withContext RootResult(-1, e.message ?: "", 0)
+                return@withContext RootResult(-1, early.ifBlank { e.message ?: "" }, System.currentTimeMillis() - started)
             }
             val out = StringBuilder()
             var exit = -1
@@ -110,11 +120,24 @@ data class RootState(
     val message: String = "Root-Status wird geprüft …",
     val nmapPath: String? = null,
     val nmapVersion: String? = null,
+    /** true = root shell runs in the global mount namespace, false = in the app's own one, null = no root shell. */
+    val globalNamespace: Boolean? = null,
 )
 
 /** Root detection (Magisk, KernelSU, APatch, others), permission request and privileged operations. */
-class RootManager(private val context: Context, private val audit: AuditLogger) {
-    val shell = RootShell(audit)
+class RootManager(
+    private val context: Context,
+    private val audit: AuditLogger,
+    private val suGlobal: List<String> = SU_GLOBAL_NAMESPACE,
+    private val suPlain: List<String> = SU_APP_NAMESPACE,
+) {
+    /**
+     * The root shell runs in the global mount namespace (`su --mount-master`; Magisk, KernelSU, APatch, SuperSU).
+     * Since Android 11 every app – and a root shell that inherits the app's namespace – only sees its own data
+     * directory, so e.g. Termux' nmap below /data/data/com.termux would be invisible. Read-only: nothing is mounted.
+     */
+    @Volatile var shell = RootShell(audit, suGlobal)
+        private set
     private val _state = MutableStateFlow(RootState())
     val state: StateFlow<RootState> = _state.asStateFlow()
 
@@ -162,10 +185,19 @@ class RootManager(private val context: Context, private val audit: AuditLogger) 
      * [restore] – silent restoration of an earlier grant when the app is opened again (only for the audit log).
      */
     suspend fun requestAccess(preferredNmap: String? = null, restore: Boolean = false): Boolean {
-        val res = shell.exec(RootCommand.Id, 30_000)
-        val granted = res.ok && res.output.contains("uid=0")
+        var res = shell.exec(RootCommand.Id, 30_000)
+        var granted = res.ok && res.output.contains("uid=0")
+        if (!granted && shell.shellCommand == suGlobal && !res.timedOut && !res.output.contains("denied", ignoreCase = true)) {
+            // su without --mount-master support (an explicit denial is respected and not asked again)
+            audit.log(AuditLogger.ROOT, "su ohne --mount-master-Unterstützung – Root-Shell im App-Namespace", res.output.take(200), false)
+            shell.stop()
+            shell = RootShell(audit, suPlain)
+            res = shell.exec(RootCommand.Id, 30_000)
+            granted = res.ok && res.output.contains("uid=0")
+        }
         _state.value = _state.value.copy(
             granted = granted,
+            globalNamespace = if (granted) shell.shellCommand == suGlobal else null,
             message = if (granted) "Root-Zugriff erteilt (${_state.value.solution.label})." else "Root-Zugriff wurde verweigert oder ist nicht verfügbar.",
         )
         val event = when {
@@ -181,7 +213,7 @@ class RootManager(private val context: Context, private val audit: AuditLogger) 
 
     fun revoke() {
         shell.stop()
-        _state.value = _state.value.copy(granted = false, message = "Root-Nutzung in NetSentinel deaktiviert.")
+        _state.value = _state.value.copy(granted = false, globalNamespace = null, message = "Root-Nutzung in NetSentinel deaktiviert.")
     }
 
     suspend fun locateNmap(preferred: String? = null): String? {
@@ -212,6 +244,11 @@ class RootManager(private val context: Context, private val audit: AuditLogger) 
                 return r.output.takeIf { it.contains("<nmaprun") }?.let { it.substring(it.indexOf("<?xml").coerceAtLeast(0)) }
             }
         }
+    }
+
+    companion object {
+        val SU_GLOBAL_NAMESPACE = listOf("su", "--mount-master")
+        val SU_APP_NAMESPACE = listOf("su")
     }
 }
 

@@ -7,7 +7,7 @@ Die gebaute APK liegt unter [`dist/`](../dist/). Unterstützt wird **Android 8.0
 ### Per ADB (empfohlen)
 
 ```bash
-adb install -r dist/NetSentinel-1.0.0-release.apk
+adb install -r dist/NetSentinel-1.0.1-release.apk
 ```
 
 ### Direkt auf dem Smartphone
@@ -80,6 +80,12 @@ Buchstaben, Ziffern und `_ . - /` (keine Leerzeichen, kein `..`), die Datei muss
   su -c 'LD_LIBRARY_PATH=/data/data/com.termux/files/usr/lib /data/data/com.termux/files/usr/bin/nmap --version'
   ```
   Erscheint „Nmap version …“, funktioniert es auch in der App.
+* Gegenprobe klappt, die App meldet trotzdem „nicht gefunden“ → die Root-Shell der App sieht die Termux-Dateien
+  nicht. Seit Android 11 sieht jede App – und eine Root-Shell, die ihren Mount-Namespace erbt – nur ihre eigenen
+  Daten. NetSentinel startet die Root-Shell deshalb mit `su --mount-master` im globalen Namespace (unterstützt von
+  Magisk, KernelSU, APatch und SuperSU); unter *Einstellungen → Root-Zugriff → Mount-Namespace* steht, welcher aktiv
+  ist. Steht dort „nur App“, im Root-Manager umstellen: Magisk → Einstellungen → *Mount-Namespace-Modus* →
+  *Globaler Namespace*; KernelSU → App-Profil von NetSentinel → Namespace *Global*. Danach die App neu starten.
 * Die Datei heißt anders (z. B. `nmap-7.95`) → in `nmap` umbenennen.
 * Eine einzelne Binärdatei ohne die nmap-Datendateien (`nmap-services`, `nmap-service-probes`, `nmap-os-db`)
   erkennt Dienste und Betriebssysteme nur eingeschränkt – Termux installiert alles Nötige mit.
