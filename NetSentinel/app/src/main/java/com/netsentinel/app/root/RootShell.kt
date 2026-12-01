@@ -156,16 +156,26 @@ class RootManager(private val context: Context, private val audit: AuditLogger) 
         )
     }
 
-    /** Explicit request (shows the Magisk/KernelSU grant dialog). */
-    suspend fun requestAccess(): Boolean {
+    /**
+     * Requests root (Magisk/KernelSU show their grant dialog unless a decision is remembered there).
+     * [preferredNmap] – user-configured nmap path, checked before the standard locations.
+     * [restore] – silent restoration of an earlier grant when the app is opened again (only for the audit log).
+     */
+    suspend fun requestAccess(preferredNmap: String? = null, restore: Boolean = false): Boolean {
         val res = shell.exec(RootCommand.Id, 30_000)
         val granted = res.ok && res.output.contains("uid=0")
         _state.value = _state.value.copy(
             granted = granted,
             message = if (granted) "Root-Zugriff erteilt (${_state.value.solution.label})." else "Root-Zugriff wurde verweigert oder ist nicht verfügbar.",
         )
-        audit.log(AuditLogger.ROOT, if (granted) "Root-Zugriff erteilt" else "Root-Zugriff verweigert", res.output.take(200), granted)
-        if (granted) locateNmap()
+        val event = when {
+            granted && restore -> "Root-Sitzung beim Öffnen der App wiederhergestellt"
+            granted -> "Root-Zugriff erteilt"
+            restore -> "Root-Sitzung konnte nicht wiederhergestellt werden"
+            else -> "Root-Zugriff verweigert"
+        }
+        audit.log(AuditLogger.ROOT, event, res.output.take(200), granted)
+        if (granted) locateNmap(preferredNmap)
         return granted
     }
 

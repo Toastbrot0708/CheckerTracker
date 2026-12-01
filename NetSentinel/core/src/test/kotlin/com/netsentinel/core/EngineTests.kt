@@ -111,6 +111,15 @@ class RootCommandTest {
         assertThrows { RootCommand.Nmap("/data/local/tmp/nmap", listOf("-oX", "-", "\$(reboot)")) }
         assertThrows { RootCommand.Nmap("/tmp/evil", listOf("-sT")) }
         assertTrue(RootCommand.Nmap("/data/data/com.termux/files/usr/bin/nmap", listOf("-sT", "192.168.1.1")).render().startsWith("LD_LIBRARY_PATH="))
+        assertEquals("LD_LIBRARY_PATH='/data/user/0/com.termux/files/usr/lib' '/data/user/0/com.termux/files/usr/bin/nmap' '--version' 2>/dev/null",
+            RootCommand.Nmap("/data/user/0/com.termux/files/usr/bin/nmap", listOf("--version")).render())
+        assertEquals("'/data/local/tmp/nmap' '--version' 2>/dev/null", RootCommand.Nmap("/data/local/tmp/nmap", listOf("--version")).render())
+        // user-entered paths: absolute, file named exactly "nmap", no spaces, no traversal
+        assertTrue(NmapSupport.isSafeBinaryPath("/data/adb/modules/nmap/system/bin/nmap"))
+        assertFalse(NmapSupport.isSafeBinaryPath("data/local/tmp/nmap"))
+        assertFalse(NmapSupport.isSafeBinaryPath("/data/local/tmp/nmap-7.95"))
+        assertFalse(NmapSupport.isSafeBinaryPath("/sdcard/My Tools/nmap"))
+        assertFalse(NmapSupport.isSafeBinaryPath("/data/local/tmp/../../system/bin/nmap"))
     }
 
     private fun assertThrows(block: () -> Unit) {

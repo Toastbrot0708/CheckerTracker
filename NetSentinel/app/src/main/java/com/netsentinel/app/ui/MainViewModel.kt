@@ -20,6 +20,7 @@ import com.netsentinel.core.net.ScopeValidator
 import com.netsentinel.core.scan.ScanComparison
 import com.netsentinel.core.scan.ScanConfig
 import com.netsentinel.core.scan.ScanDiff
+import com.netsentinel.core.scan.NmapSupport
 import com.netsentinel.core.util.Ipv4Cidr
 import com.netsentinel.core.util.Ipv6Prefix
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -86,6 +88,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             c.scanController.state.collect { s -> if (s is ScanUiState.Finished) { pinnedId = null; _current.value = c.scans.load(s.scanId) } }
         }
         refreshNetwork()
+        restoreRootSession()
     }
 
     fun refreshNetwork() = viewModelScope.launch(Dispatchers.IO) { _network.value = runCatching { c.networkInfo.current() }.getOrNull() }
@@ -125,15 +128,46 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------------------------------------ root
     fun requestRoot() = viewModelScope.launch(Dispatchers.IO) {
-        val ok = c.root.requestAccess()
+        val ok = c.root.requestAccess(settings.value.nmapPath)
+        c.settings.update { it.copy(rootGranted = ok) }
         toast(if (ok) "Root-Zugriff erteilt" else "Root-Zugriff nicht verfügbar oder verweigert")
     }
 
+    /**
+     * Re-establishes the root session when the app is opened again and the user granted root before. Magisk/KernelSU
+     * remember that decision, so no new prompt appears. Without a previous explicit grant nothing is executed.
+     */
+    private fun restoreRootSession() = viewModelScope.launch(Dispatchers.IO) {
+        val st = c.root.state.first { it.checked }
+        val s = settings.value
+        if (st.granted || !st.suFound || !s.useRoot || !s.rootGranted) return@launch
+        if (!c.root.requestAccess(s.nmapPath, restore = true)) c.settings.update { it.copy(rootGranted = false) }
+    }
+
     fun redetectRoot() = viewModelScope.launch(Dispatchers.IO) { c.root.detect() }
+    /** Searches nmap at [path] (if given) and at the known locations; requests root first if necessary. */
     fun locateNmap(path: String?) = viewModelScope.launch(Dispatchers.IO) {
-        val p = c.root.locateNmap(path)
-        toast(if (p != null) "nmap gefunden: $p" else "nmap wurde nicht gefunden")
-        if (p != null) updateSettings { it.copy(nmapPath = p) }
+        if (path != null && !NmapSupport.isSafeBinaryPath(path)) {
+            toast("Ungültiger Pfad: Er muss mit / beginnen, auf /nmap enden und darf nur Buchstaben, Ziffern sowie _ . - / enthalten (keine Leerzeichen).")
+            return@launch
+        }
+        val p = if (c.root.state.value.granted) c.root.locateNmap(path) else {
+            val ok = c.root.requestAccess(path)
+            c.settings.update { it.copy(rootGranted = ok) }
+            if (!ok) { toast("nmap wird über Root ausgeführt – bitte zuerst den Root-Zugriff erteilen."); return@launch }
+            c.root.state.value.nmapPath
+        }
+        val version = c.root.state.value.nmapVersion
+        toast(when {
+            p == null && path != null -> "Unter $path gibt es keine ausführbare nmap-Datei, und an den Standardorten wurde nmap auch nicht gefunden."
+            p == null -> "nmap wurde an keinem Standardort gefunden – bitte den Pfad eintragen."
+            path != null && p != path -> "$path ist nicht ausführbar – verwendet wird stattdessen $p"
+            else -> "nmap gefunden: $p" + (version?.let { " (Version $it)" } ?: "")
+        })
+        if (p != null) {
+            c.settings.update { it.copy(nmapPath = p) }
+            c.audit.log(AuditLogger.ROOT, "nmap eingebunden: $p", version?.let { "Version $it" }, true)
+        }
     }
 
     // ------------------------------------------------------------------------------------------ findings/devices

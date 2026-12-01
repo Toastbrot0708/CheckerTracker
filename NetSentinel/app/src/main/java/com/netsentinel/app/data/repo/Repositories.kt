@@ -59,6 +59,8 @@ data class AppSettings(
     val anonymizeExports: Boolean = false,
     val onlineEnrichment: Boolean = true,
     val useRoot: Boolean = true,
+    /** Root was explicitly granted once → the root session is restored silently on the next app start. */
+    val rootGranted: Boolean = false,
     val useNmap: Boolean = false,
     val nmapPath: String? = null,
     val lastScopeTargets: List<String> = emptyList(),
@@ -78,6 +80,7 @@ class SettingsRepository(context: Context, private val secrets: SecretStore) {
         anonymizeExports = prefs.getBoolean("anonymize", false),
         onlineEnrichment = prefs.getBoolean("online", true),
         useRoot = prefs.getBoolean("useRoot", true),
+        rootGranted = prefs.getBoolean("rootGranted", false),
         useNmap = prefs.getBoolean("useNmap", false),
         nmapPath = prefs.getString("nmapPath", null),
         lastScopeTargets = prefs.getString("scope", "")!!.split('\n').filter { it.isNotBlank() },
@@ -92,6 +95,7 @@ class SettingsRepository(context: Context, private val secrets: SecretStore) {
             .putBoolean("anonymize", n.anonymizeExports)
             .putBoolean("online", n.onlineEnrichment)
             .putBoolean("useRoot", n.useRoot)
+            .putBoolean("rootGranted", n.rootGranted)
             .putBoolean("useNmap", n.useNmap)
             .putString("nmapPath", n.nmapPath)
             .putString("scope", n.lastScopeTargets.joinToString("\n"))

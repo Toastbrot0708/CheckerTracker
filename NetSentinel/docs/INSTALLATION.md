@@ -31,15 +31,53 @@ adb install -r dist/NetSentinel-1.0.0-release.apk
 
 ### Optional: nmap einbinden
 
-NetSentinel liefert nmap aus Lizenzgründen nicht mit, kann eine vorhandene Installation aber über Root nutzen:
+NetSentinel liefert nmap aus Lizenzgründen nicht mit, kann eine vorhandene Installation aber über Root nutzen.
+
+**1. nmap installieren** – am einfachsten in Termux (F-Droid- oder GitHub-Version):
 
 ```bash
-# in Termux
 pkg install nmap
 ```
 
-Danach in **Einstellungen → nmap → „nmap suchen“**. Erkannt werden u. a.
-`/data/data/com.termux/files/usr/bin/nmap`, `/system/bin/nmap`, `/data/local/tmp/nmap`.
+**2. Pfad herausfinden** (meist nicht nötig – siehe Schritt 3):
+
+```bash
+command -v nmap        # in Termux → /data/data/com.termux/files/usr/bin/nmap
+```
+
+Andere Installationen (Magisk-Modul, eigene Binärdatei) lassen sich per Root-Shell suchen, z. B. vom PC aus:
+
+```bash
+adb shell su -c 'find /data/adb/modules /system /vendor /data/local -name nmap -type f 2>/dev/null'
+```
+
+**3. In der App eintragen:** *Einstellungen → Karte „nmap (optional, extern)“*
+
+* Feld **leer lassen** und **„nmap suchen“** tippen – die App sucht automatisch an diesen Orten:
+  `/data/data/com.termux/files/usr/bin/nmap`, `/data/adb/modules/nmap/system/bin/nmap`, `/system/bin/nmap`,
+  `/system/xbin/nmap`, `/vendor/bin/nmap`, `/data/local/bin/nmap`, `/data/local/tmp/nmap`
+* oder den ermittelten Pfad in **„Pfad (optional)“** eintragen und **„nmap suchen“** tippen
+  (ist Root noch nicht erteilt, heißt der Button „Root anfordern & nmap suchen“).
+* Erfolg: Status **„gefunden: … (Version)“**. Der Pfad wird gespeichert und nach einem Neustart der App
+  automatisch wieder verwendet.
+
+**4. Verwenden:** Optional „nmap standardmäßig anbieten“ einschalten; im Scan-Dialog lässt sich nmap pro Scan
+zu- oder abschalten (inkl. Betriebssystemerkennung `-O`).
+
+Regeln für den Pfad (Schutz vor Command Injection): absolut (beginnt mit `/`), Dateiname genau `nmap`, nur
+Buchstaben, Ziffern und `_ . - /` (keine Leerzeichen, kein `..`), die Datei muss ausführbar sein.
+
+**Funktioniert nicht?**
+
+* Button ausgegraut → es wurde kein Root gefunden (Magisk, KernelSU oder APatch nötig).
+* Gegenprobe in einer Root-Shell – genau so ruft die App nmap auf:
+  ```bash
+  adb shell su -c '/data/data/com.termux/files/usr/bin/nmap --version'
+  ```
+  Erscheint „Nmap version …“, funktioniert es auch in der App.
+* Die Datei heißt anders (z. B. `nmap-7.95`) → in `nmap` umbenennen.
+* Eine einzelne Binärdatei ohne die nmap-Datendateien (`nmap-services`, `nmap-service-probes`, `nmap-os-db`)
+  erkennt Dienste und Betriebssysteme nur eingeschränkt – Termux installiert alles Nötige mit.
 
 ## 2. Aus dem Quellcode bauen
 

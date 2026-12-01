@@ -60,7 +60,8 @@ sealed class RootCommand(val label: String) {
         }
         override fun render(): String {
             val dir = binary.substringBeforeLast('/')
-            val lib = if (binary.startsWith("/data/data/com.termux/")) "LD_LIBRARY_PATH=${quote(dir.removeSuffix("/bin") + "/lib")} " else ""
+            // Termux binaries load their libraries from $PREFIX/lib; /data/user/N/… is the multi-user form of /data/data/…
+            val lib = if (TERMUX_BIN.matches(binary)) "LD_LIBRARY_PATH=${quote(dir.removeSuffix("/bin") + "/lib")} " else ""
             return lib + quote(binary) + " " + args.joinToString(" ") { quote(it) } + " 2>/dev/null"
         }
     }
@@ -71,6 +72,7 @@ sealed class RootCommand(val label: String) {
             "ro.debuggable", "ro.secure", "init.svc.adbd", "ro.build.version.release", "persist.sys.usb.config",
         )
         private val SAFE_ARG = Regex("^[A-Za-z0-9.:,_/=-]{1,8000}$")
+        private val TERMUX_BIN = Regex("^/data/(data|user/[0-9]{1,4})/com\\.termux/files/usr/bin/nmap$")
 
         /** POSIX single-quote escaping. */
         fun quote(s: String): String = "'" + s.replace("'", "'\\''") + "'"

@@ -100,7 +100,7 @@ Alle Modi: Abbruch jederzeit (Teilergebnis bleibt erhalten), Timeouts, Geschwind
 | Reverse-DNS / mDNS-PTR | Namen aus dem Router-DNS | nein |
 | IPv6 ff02::1 | IPv6-Knoten im Segment | nein (Zuordnung mit Root) |
 | WLAN-Daten | SSID, BSSID, Verschlüsselung, WPS, PMF, Mesh-APs | Standortberechtigung |
-| nmap (optional) | SYN-Scan, `-sV`, OS-Erkennung | **ja** |
+| nmap (optional) | SYN-Scan, `-sV`, OS-Erkennung – [Einrichtung](docs/INSTALLATION.md#optional-nmap-einbinden) | **ja** |
 
 </details>
 

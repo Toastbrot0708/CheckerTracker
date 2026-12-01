@@ -91,8 +91,10 @@ fun SettingsScreen(vm: MainViewModel, nav: NavHostController) {
                 InfoRow("Status", root.nmapPath?.let { "gefunden: $it (${root.nmapVersion ?: "?"})" } ?: "nicht gefunden")
                 OutlinedTextField(nmapPath, { nmapPath = it.trim() }, label = { Text("Pfad (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("/data/data/com.termux/files/usr/bin/nmap") })
+                Text("Leer lassen = automatische Suche (Termux, Magisk-Modul, /system/bin, /data/local/tmp …). Pfad herausfinden: in Termux „command -v nmap“ eingeben. nmap wird über Root ausgeführt.",
+                    style = MaterialTheme.typography.bodySmall, color = NsColors.Muted, modifier = Modifier.padding(top = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    Button(onClick = { vm.locateNmap(nmapPath.ifBlank { null }) }, enabled = root.granted) { Text("nmap suchen") }
+                    Button(onClick = { vm.locateNmap(nmapPath.ifBlank { null }) }, enabled = root.suFound) { Text(if (root.granted) "nmap suchen" else "Root anfordern & nmap suchen") }
                 }
                 SwitchRow("nmap standardmäßig anbieten", settings.useNmap) { v -> vm.updateSettings { it.copy(useNmap = v) } }
             }
