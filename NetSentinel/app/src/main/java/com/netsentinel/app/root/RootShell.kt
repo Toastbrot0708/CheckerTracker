@@ -31,7 +31,7 @@ data class RootResult(val exitCode: Int, val output: String, val durationMs: Lon
  * Persistent root shell (one `su` process) executing only [RootCommand]s from the whitelist.
  * Every execution is recorded in the audit log (command label + rendered command + exit code + duration).
  */
-class RootShell(private val audit: AuditLogger) {
+class RootShell(private val audit: AuditLogger?, private val shellCommand: List<String> = listOf("su")) {
     private val mutex = Mutex()
     private var process: Process? = null
     private var writer: OutputStreamWriter? = null
@@ -40,7 +40,7 @@ class RootShell(private val audit: AuditLogger) {
     private fun start(): Boolean {
         stop()
         return runCatching {
-            val p = ProcessBuilder("su").redirectErrorStream(true).start()
+            val p = ProcessBuilder(shellCommand).redirectErrorStream(true).start()
             process = p
             writer = OutputStreamWriter(p.outputStream, Charsets.UTF_8)
             reader = BufferedReader(InputStreamReader(p.inputStream, Charsets.UTF_8))
@@ -59,14 +59,15 @@ class RootShell(private val audit: AuditLogger) {
             val rendered = cmd.render()
             val started = System.currentTimeMillis()
             if (process?.isAlive != true && !start()) {
-                audit.log(AuditLogger.ROOT, "su konnte nicht gestartet werden: ${cmd.label}", rendered, success = false)
+                audit?.log(AuditLogger.ROOT, "su konnte nicht gestartet werden: ${cmd.label}", rendered, success = false)
                 return@withContext RootResult(-1, "", 0)
             }
             val marker = "__NS_END_" + UUID.randomUUID().toString().replace("-", "")
             val w = writer!!
             val r = reader!!
             try {
-                w.write("$rendered\necho \"\"\necho \"$marker \$?\"\n")
+                // capture the command's exit status before any further command overwrites $?
+                w.write("$rendered\n__ns_rc=\$?\necho \"\"\necho \"$marker \$__ns_rc\"\n")
                 w.flush()
             } catch (e: Exception) {
                 stop()
@@ -93,7 +94,7 @@ class RootShell(private val audit: AuditLogger) {
                 reading.join(1000)
             }
             val res = RootResult(exit, out.toString().trimEnd(), System.currentTimeMillis() - started, timedOut)
-            audit.log(AuditLogger.ROOT, "${cmd.label} (Exit ${res.exitCode}${if (timedOut) ", Timeout" else ""}, ${res.durationMs} ms)", rendered, res.ok)
+            audit?.log(AuditLogger.ROOT, "${cmd.label} (Exit ${res.exitCode}${if (timedOut) ", Timeout" else ""}, ${res.durationMs} ms)", rendered, res.ok)
             res
         }
     }

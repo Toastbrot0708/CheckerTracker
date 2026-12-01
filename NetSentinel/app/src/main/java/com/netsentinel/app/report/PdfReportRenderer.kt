@@ -54,8 +54,14 @@ class PdfReportRenderer {
     private fun color(r: RiskLevel) = Color.parseColor(HtmlReport.riskColor(r))
     private fun sevColor(s: Severity) = Color.parseColor(HtmlReport.sevColor(s))
 
+    /** Severity bar of a finding card that may continue across a page break: (startY, paint). */
+    private var pendingBar: Pair<Float, Paint>? = null
+
     private fun newPage() {
-        page?.let { finishPage(it) }
+        page?.let {
+            pendingBar?.let { (sy, p) -> canvas.drawRect(margin, sy, margin + 4, pageH - margin - 10, p) }
+            finishPage(it)
+        }
         pageNo++
         val p = doc.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, pageNo).create())
         page = p
@@ -66,6 +72,7 @@ class PdfReportRenderer {
             canvas.drawLine(margin, 30f, pageW - margin, 30f, Paint().apply { color = Color.rgb(223, 229, 236) })
             y = 44f
         }
+        pendingBar = pendingBar?.let { y to it.second }
     }
 
     private fun finishPage(p: PdfDocument.Page) {
@@ -193,11 +200,13 @@ class PdfReportRenderer {
         }
         val headL = layout(head, h3, contentW - 12)
         ensure(headL.height + 30f)
-        val startY = y
+        val bar = Paint().apply { color = sevColor(f.severity) }
+        pendingBar = y to bar
         canvas.save(); canvas.translate(margin + 10, y); headL.draw(canvas); canvas.restore()
         y += headL.height + 3
         lines.forEach { text(it, body, indent = 10f, spaceAfter = 2f) }
-        canvas.drawRect(margin, startY, margin + 4, y, Paint().apply { color = sevColor(f.severity) })
+        pendingBar?.let { (sy, p) -> canvas.drawRect(margin, sy, margin + 4, y, p) }
+        pendingBar = null
         y += 8
     }
 

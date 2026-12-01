@@ -126,7 +126,8 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
     var riskFilter by remember { mutableStateOf<RiskLevel?>(null) }
     var onlyVulnerable by remember { mutableStateOf(false) }
     var onlyNew by remember { mutableStateOf(false) }
-    var showLegend by remember { mutableStateOf(true) }
+    var showLegend by remember { mutableStateOf(false) }
+    val dens = androidx.compose.ui.platform.LocalDensity.current.density
     val textMeasurer = rememberTextMeasurer()
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Restart), label = "p")
     val vulnerable = remember(scan) { scan.findings.mapNotNull { it.deviceKey }.toSet() }
@@ -135,9 +136,9 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
         if (positions.isEmpty() || canvasSize.width == 0) return
         val minX = positions.values.minOf { it.x } - 80; val maxX = positions.values.maxOf { it.x } + 80
         val minY = positions.values.minOf { it.y } - 70; val maxY = positions.values.maxOf { it.y } + 90
-        val sc = minOf(canvasSize.width / (maxX - minX), canvasSize.height / (maxY - minY)).coerceIn(0.15f, 2.5f)
+        val sc = minOf(canvasSize.width / ((maxX - minX) * dens), canvasSize.height / ((maxY - minY) * dens)).coerceIn(0.15f, 1.6f)
         scale = sc
-        offset = Offset(canvasSize.width / 2f - (minX + maxX) / 2f * sc, canvasSize.height / 2f - (minY + maxY) / 2f * sc)
+        offset = Offset(canvasSize.width / 2f - (minX + maxX) / 2f * sc * dens, canvasSize.height / 2f - (minY + maxY) / 2f * sc * dens)
     }
 
     fun visible(d: Device?): Boolean {
@@ -163,17 +164,25 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = r.color().copy(alpha = 0.25f)))
             }
         }
-        Box(Modifier.fillMaxSize().padding(top = 6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LegendLine(false, "nachgewiesen")
+            LegendLine(true, "vermutet")
+            Spacer(Modifier.weight(1f))
+            listOf(RiskLevel.NONE, RiskLevel.LOW, RiskLevel.MEDIUM, RiskLevel.HIGH, RiskLevel.CRITICAL, RiskLevel.UNKNOWN).forEach { r ->
+                Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(r.color()))
+            }
+        }
+        Box(Modifier.fillMaxSize().padding(top = 2.dp)) {
             Canvas(
                 Modifier.fillMaxSize().background(NsColors.Background)
                     .onSizeChanged { val first = canvasSize == IntSize.Zero; canvasSize = it; if (first) fit() }
                     .pointerInput(scan) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            val world = (down.position - offset) / scale
+                            val world = (down.position - offset) / (scale * dens)
                             val hit = positions.entries.filter { it.key.startsWith("dev:") || it.key.startsWith("ap:") }
                                 .minByOrNull { hypot((it.value.x - world.x).toDouble(), (it.value.y - world.y).toDouble()) }
-                                ?.takeIf { hypot((it.value.x - world.x).toDouble(), (it.value.y - world.y).toDouble()) < 34 / scale.coerceAtMost(1f) }?.key
+                                ?.takeIf { hypot((it.value.x - world.x).toDouble(), (it.value.y - world.y).toDouble()) < 34 / scale.coerceIn(0.3f, 1f) }?.key
                             var moved = 0f
                             var multi = false
                             while (true) {
@@ -193,7 +202,7 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
                                     val delta = ch.positionChange()
                                     moved += abs(delta.x) + abs(delta.y)
                                     if (moved > 6f) {
-                                        if (hit != null) positions[hit] = positions[hit]!! + delta / scale else offset += delta
+                                        if (hit != null) positions[hit] = positions[hit]!! + delta / (scale * dens) else offset += delta
                                     }
                                 }
                                 event.changes.forEach { it.consume() }
@@ -203,7 +212,7 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
                     },
             ) {
                 translate(offset.x, offset.y) {
-                    val sc = scale
+                    val sc = scale * dens
                     fun p(id: String) = positions[id]?.let { Offset(it.x * sc, it.y * sc) }
                     // subnet hulls
                     for (n in scan.topology.nodes.filter { it.kind == NodeKind.SUBNET }) {
@@ -221,8 +230,8 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
                         if (e.kind == EdgeKind.PROVEN) drawLine(Color(0xFF4F7FA6).copy(alpha = 0.85f * alpha), a, b, 2.4f * sc.coerceIn(0.5f, 1.5f))
                         else drawLine(Color(0xFF8899AA).copy(alpha = 0.7f * alpha), a, b, 1.8f * sc.coerceIn(0.5f, 1.5f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f)))
                     }
-                    val labelStyle = TextStyle(color = NsColors.OnSurface, fontSize = (11 * sc.coerceIn(0.7f, 1.4f)).sp)
-                    val ipStyle = TextStyle(color = NsColors.Muted, fontSize = (9.5f * sc.coerceIn(0.7f, 1.4f)).sp, fontFamily = Mono)
+                    val labelStyle = TextStyle(color = NsColors.OnSurface, fontSize = (11 * scale.coerceIn(0.7f, 1.3f)).sp)
+                    val ipStyle = TextStyle(color = NsColors.Muted, fontSize = (9.5f * scale.coerceIn(0.7f, 1.3f)).sp, fontFamily = Mono)
                     for (n in scan.topology.nodes) {
                         val c = p(n.id) ?: continue
                         when (n.kind) {
@@ -240,17 +249,17 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
                                 drawText(t, topLeft = Offset(c.x - t.size.width / 2, c.y - t.size.height / 2))
                             }
                             NodeKind.ACCESS_POINT_VIRTUAL -> {
-                                val r = 20 * sc
+                                val r = 20 * dens * scale.coerceIn(0.5f, 1.4f)
                                 drawCircle(NsColors.Surface, r, c)
                                 drawCircle(NsColors.Muted, r, c, style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
                                 translate(c.x - r * 0.55f, c.y - r * 0.55f) { with(painters[DeviceType.ACCESS_POINT]!!) { draw(Size(r * 1.1f, r * 1.1f), colorFilter = ColorFilter.tint(NsColors.Muted)) } }
-                                if (sc > 0.5f) { val t = textMeasurer.measure(n.label, ipStyle); drawText(t, topLeft = Offset(c.x - t.size.width / 2, c.y + r + 4)) }
+                                if (scale > 0.5f) { val t = textMeasurer.measure(n.label, ipStyle); drawText(t, topLeft = Offset(c.x - t.size.width / 2, c.y + r + 4)) }
                             }
                             NodeKind.DEVICE -> {
                                 val d = byKey[n.deviceKey] ?: continue
                                 val vis = visible(d)
                                 val alpha = if (vis) 1f else 0.15f
-                                val r = 22 * sc.coerceIn(0.5f, 1.6f)
+                                val r = 22 * dens * scale.coerceIn(0.5f, 1.4f)
                                 val col = d.risk.color()
                                 if (d.isNew && vis) drawCircle(NsColors.Cyan.copy(alpha = (1f - pulse) * 0.6f), r * (1.2f + pulse * 0.8f), c, style = Stroke(3f))
                                 if (selected == d.key) drawCircle(NsColors.Cyan.copy(alpha = 0.35f), r * 1.45f, c)
@@ -258,7 +267,7 @@ private fun TopologyView(scan: ScanResult, onOpenDevice: (String) -> Unit) {
                                 drawCircle(col.copy(alpha = 0.22f * alpha), r, c)
                                 drawCircle(col.copy(alpha = alpha), r, c, style = Stroke(3f))
                                 translate(c.x - r * 0.55f, c.y - r * 0.55f) { with(painters[d.type.value]!!) { draw(Size(r * 1.1f, r * 1.1f), alpha = alpha, colorFilter = ColorFilter.tint(NsColors.OnSurface)) } }
-                                if (sc > 0.45f && vis) {
+                                if (scale > 0.45f && vis) {
                                     val name = d.displayName.let { if (it.length > 22) it.take(21) + "…" else it }
                                     val t = textMeasurer.measure(name, labelStyle)
                                     drawText(t, topLeft = Offset(c.x - t.size.width / 2, c.y + r + 4))

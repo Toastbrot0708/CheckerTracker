@@ -44,7 +44,7 @@ object HtmlReport {
         val w = maxX - minX; val hgt = maxY - minY
         val byKey = scan.devices.associateBy { it.key }
         val sb = StringBuilder()
-        sb.append("<svg class=\"topo\" viewBox=\"${minX.toInt()} ${minY.toInt()} ${w.toInt()} ${hgt.toInt()}\" width=\"100%\" style=\"max-width:${width}px\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Netzwerktopologie\">")
+        sb.append("<svg class=\"topo\" viewBox=\"${minX.toInt()} ${minY.toInt()} ${w.toInt()} ${hgt.toInt()}\" width=\"100%\" style=\"max-width:${width}px;max-height:620px\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Netzwerktopologie\">")
         for (e in scan.topology.edges) {
             val a = pos[e.from] ?: continue; val b = pos[e.to] ?: continue
             val dash = if (e.kind == EdgeKind.INFERRED) " stroke-dasharray=\"6 5\"" else ""
@@ -108,7 +108,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}th,td{bord
         score?.let { sb.append(gauge(it.value, it.label)) }
         sb.append("<div class=\"kpis\" style=\"flex:1\">")
         fun kpi(v: Any, l: String) = sb.append("<div class=\"kpi\"><b>$v</b><span>${h(l)}</span></div>")
-        kpi(scan.stats.devices, "Geräte"); kpi(scan.stats.openTcpPorts + scan.stats.openUdpPorts, "Offene Ports"); kpi(scan.stats.vulnerabilities, "Befunde")
+        kpi(scan.stats.devices, "Geräte"); kpi(scan.stats.openTcpPorts + scan.stats.openUdpPorts, "Offene Ports"); kpi(scan.stats.vulnerabilities, "Befunde (ab „niedrig“)")
         kpi(scan.stats.criticalCves, "Kritische CVEs"); kpi(scan.stats.kevCount, "Aktiv ausgenutzt (KEV)"); kpi("${score?.coveragePercent ?: 0} %", "Prüfabdeckung")
         sb.append("</div></div><ul>")
         ReportBuilder.executiveSummary(scan).forEach { sb.append("<li>${h(it)}</li>") }

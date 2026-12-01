@@ -110,7 +110,7 @@ object TopologyLayout {
         DeviceType.UNKNOWN -> 8
     }
 
-    fun layout(topology: Topology, devices: List<Device>, spacing: Float = 92f): Map<String, NodePos> {
+    fun layout(topology: Topology, devices: List<Device>, spacing: Float = 112f): Map<String, NodePos> {
         val pos = LinkedHashMap<String, NodePos>()
         val byKey = devices.associateBy { it.key }
         val subnets = topology.nodes.filter { it.kind == NodeKind.SUBNET }
@@ -148,9 +148,13 @@ object TopologyLayout {
             cursorX = cx + outer + spacing
         }
         val firstHub = subnets.firstOrNull()?.let { pos[it.id] } ?: NodePos(0f, 0f)
+        // highest ring around the first hub → place gateway(s) and the internet node above it
+        val firstHubTop = pos.filterKeys { it != subnets.firstOrNull()?.id }.values
+            .filter { kotlin.math.abs(it.x - firstHub.x) < ringGap * 6 }.minOfOrNull { it.y } ?: (firstHub.y - ringGap)
+        val gwY = minOf(firstHub.y - ringGap * 1.2f, firstHubTop - ringGap * 0.95f)
         val gws = topology.nodes.filter { it.id in gatewayKeys }
-        gws.forEachIndexed { i, g -> pos[g.id] = NodePos(firstHub.x + (i - (gws.size - 1) / 2f) * spacing * 1.4f, firstHub.y - ringGap * 1.35f) }
-        topology.nodes.firstOrNull { it.kind == NodeKind.INTERNET }?.let { pos[it.id] = NodePos(firstHub.x, firstHub.y - ringGap * 2.6f) }
+        gws.forEachIndexed { i, g -> pos[g.id] = NodePos(firstHub.x + (i - (gws.size - 1) / 2f) * spacing * 1.4f, gwY) }
+        topology.nodes.firstOrNull { it.kind == NodeKind.INTERNET }?.let { pos[it.id] = NodePos(firstHub.x, gwY - ringGap * 1.25f) }
         // Nodes without position (e.g. subnets of remote networks)
         topology.nodes.filter { it.id !in pos }.forEachIndexed { i, n -> pos[n.id] = NodePos(firstHub.x + (i + 1) * spacing, firstHub.y - ringGap * 2f) }
         relax(pos, spacing * 0.8f)

@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  *   base: critical 30 %, high 15 %, medium 6 %, low 2 %, info 0 %
  *   × certainty weight: confirmed 1.0, probable 0.75, potential 0.4, unverifiable 0.2
  *   × 1.5 if listed in CISA KEV, × 1.2 if EPSS ≥ 10 %
- *   additional CVEs on the same service count with 25 % (avoids one outdated package dominating)
+ *   additional CVEs on the same service count with 25 %, in total at most 50 % of the first one
  * Uncertainty: every discovered but unassessed device reduces the score by 3 % (max. 30 %) – unverified devices
  * are never treated as secure. Findings marked by the user as accepted/false positive are excluded.
  */
@@ -74,14 +74,29 @@ object RiskEngine {
         return d.coerceIn(0.0, 0.6)
     }
 
-    /** Assigns priority and score impact to all findings (CVE findings on the same service are weighted degressively). */
+    /**
+     * Assigns priority and score impact to all findings. CVE findings on the same service are weighted degressively:
+     * the most severe CVE counts fully, every further CVE with 25 %, and all further CVEs of that service together
+     * never deduct more than half of the first one (an outdated package is one problem that one update fixes).
+     */
     fun annotate(findings: List<Finding>): List<Finding> {
-        val seen = HashSet<String>()
+        val firstDeduction = HashMap<String, Double>()
+        val extraUsed = HashMap<String, Double>()
         val ordered = findings.sortedWith(compareByDescending<Finding> { it.kev != null }.thenByDescending { it.severity.rank }.thenByDescending { it.status.weight }.thenByDescending { it.cvssScore ?: 0.0 })
         return ordered.map { f ->
             val key = "${f.deviceKey}|${f.port}|${f.protocol}"
-            val first = f.category != FindingCategory.CVE || seen.add(key)
-            f.copy(priority = priority(f), scoreImpact = (deduction(f, first) * 1000).roundToInt() / 10.0)
+            val d = if (f.category != FindingCategory.CVE) deduction(f, true) else {
+                val first = firstDeduction[key]
+                if (first == null) deduction(f, true).also { firstDeduction[key] = it }
+                else {
+                    val cap = first * 0.5
+                    val used = extraUsed[key] ?: 0.0
+                    val extra = minOf(deduction(f, false), (cap - used).coerceAtLeast(0.0))
+                    extraUsed[key] = used + extra
+                    extra
+                }
+            }
+            f.copy(priority = priority(f), scoreImpact = (d * 1000).roundToInt() / 10.0)
         }
     }
 
@@ -132,7 +147,7 @@ object RiskEngine {
         val explanation = buildString {
             append("Score = 100 × Π(1 − Abzug je Befund). Abzüge: kritisch 30 %, hoch 15 %, mittel 6 %, niedrig 2 %; ")
             append("gewichtet nach Sicherheit der Erkennung (bestätigt 100 %, wahrscheinlich 75 %, potenziell 40 %, nicht überprüfbar 20 %), ")
-            append("×1,5 bei CISA-KEV, ×1,2 bei EPSS ≥ 10 %; weitere CVEs desselben Dienstes zählen zu 25 %. ")
+            append("×1,5 bei CISA-KEV, ×1,2 bei EPSS ≥ 10 %; weitere CVEs desselben Dienstes zählen zu 25 % (zusammen max. 50 % des ersten). ")
             append("Jedes nicht geprüfte Gerät senkt den Score um 3 % (max. 30 %). Prüfabdeckung: $coverage %.")
             if (coverage < 80) append(" Der Score ist wegen geringer Prüfabdeckung nur eingeschränkt aussagekräftig.")
         }

@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -107,8 +109,13 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                                 }
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(accepted, { accepted = it })
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .toggleable(value = accepted, role = Role.Checkbox, onValueChange = { accepted = it }).padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(accepted, onCheckedChange = null)
+                            Spacer(Modifier.width(8.dp))
                             Text("Ich verwende NetSentinel nur für eigene bzw. ausdrücklich autorisierte Netzwerke.", style = MaterialTheme.typography.bodyMedium)
                         }
                         Button(onClick = { step = 1 }, enabled = accepted, modifier = Modifier.fillMaxWidth()) { Text("Weiter") }

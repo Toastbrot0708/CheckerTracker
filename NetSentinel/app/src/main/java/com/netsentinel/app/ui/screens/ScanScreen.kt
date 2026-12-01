@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -184,8 +186,10 @@ private fun SetupView(vm: MainViewModel, initialMode: String, baselineArg: Long?
             validation.errors.forEach { Text("• $it", color = NsColors.Red, style = MaterialTheme.typography.bodySmall) }
             validation.warnings.forEach { Text("• $it", color = NsColors.Amber, style = MaterialTheme.typography.bodySmall) }
             if (validation.guard != null) Text("${validation.guard!!.ipv4HostCount()} IPv4-Adressen im Bereich", color = NsColors.Muted, style = MaterialTheme.typography.bodySmall)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { authorized = !authorized }) {
-                Checkbox(authorized, { authorized = it })
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .toggleable(value = authorized, role = Role.Checkbox, onValueChange = { authorized = it })) {
+                Checkbox(authorized, onCheckedChange = null)
+                Spacer(Modifier.width(8.dp))
                 Text("Ich bestätige, dass ich Eigentümer dieses Netzwerks bin oder eine ausdrückliche Genehmigung zur Sicherheitsprüfung habe.", style = MaterialTheme.typography.bodySmall)
             }
         }
