@@ -24,6 +24,7 @@ Compose UI Test (Apache-2.0).
 | FIRST EPSS | frei nutzbar mit Quellenangabe | „EPSS scores provided by FIRST.org“ |
 | Exploit-DB (OffSec) | Repository GPL-2.0 | nur EDB-ID-Referenzen (Fakten), **kein Exploit-Code** |
 | IEEE Registration Authority (OUI MA-L/MA-M/MA-S) | öffentlich zugängliche Registrierungsdaten | Herstellerzuordnung von MAC-Adressen |
+| Bluetooth SIG Assigned Numbers (kleiner Auszug, im Code) | Fakten aus dem öffentlich einsehbaren Verzeichnis; die vollständigen Listen sind proprietär und werden **nicht** weitergegeben | ca. 50 Hersteller-IDs, 16-Bit-Dienst-UUIDs und Appearance-Kategorien zur Geräteeinordnung, gegen die offizielle Liste geprüft |
 
 ## Online-Quellen (nur auf Anforderung, keine Daten in der APK)
 
@@ -32,6 +33,10 @@ Compose UI Test (Apache-2.0).
 | MITRE CVE / CVE.org (CVE Services API) | CVE® Terms of Use (MITRE) |
 | GitHub Advisory Database | CC-BY-4.0 |
 | OSV.dev | CC-BY-4.0 bzw. Lizenz der jeweiligen Quelle |
+| IANA RDAP Bootstrap (data.iana.org/rdap) + RDAP-Server der Registries | öffentliche Verzeichnisdienste (RFC 9224/9083) | Werkzeug Whois/RDAP |
+| Shodan InternetDB (internetdb.shodan.io) | kostenlos für nicht-kommerzielle Nutzung; nicht in kostenpflichtige Produkte einbauen | Werkzeug „Öffentliche IP & externe Sicht“, Quellenangabe in der App |
+| ipify (api.ipify.org) | freier Dienst | Ermittlung der eigenen öffentlichen IP |
+| Cloudflare Speed Test (speed.cloudflare.com) | öffentliche Messendpunkte | Werkzeug Speedtest |
 
 ## Externe Werkzeuge (nicht enthalten)
 

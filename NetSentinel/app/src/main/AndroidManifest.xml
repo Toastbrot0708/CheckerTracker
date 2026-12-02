@@ -10,6 +10,19 @@
     <!-- SSID/BSSID und WLAN-Scanergebnisse (Sicherheitsbewertung des WLANs) erfordern ab Android 8.1 den Standortzugriff -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Umgebungs-Scan: WLAN-Scan anstoßen (Ergebnisse = öffentlich ausgestrahlte Beacons) -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
+    <!-- Umgebungs-Scan Bluetooth: passive Erkennung (Advertisements/Inquiry). Ab Android 12 Laufzeitberechtigungen;
+         kein "neverForLocation", damit Tracker-Kennungen (z. B. Find My, Eddystone) nicht vom System ausgefiltert werden. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <!-- Gerätenamen und optionales Auslesen der Geräteinformationen eigener Geräte (nur lesend, ohne Kopplung) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <!-- Laufende Scans: Vordergrunddienst mit sichtbarer Benachrichtigung, kein Hintergrunddienst -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

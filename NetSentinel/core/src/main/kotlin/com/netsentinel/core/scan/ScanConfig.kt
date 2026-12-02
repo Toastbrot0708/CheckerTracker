@@ -56,6 +56,8 @@ data class ScanConfig(
     val selfAudit: Boolean = true,
     val maxDurationMinutes: Int = 90,
     val baselineScanId: Long? = null,
+    /** Documented authorisation (client, reference, validity) shown in all reports. */
+    val authorizationNote: String? = null,
 ) {
     fun tcpPorts(): List<Int> = when (portSet) {
         PortSet.NONE -> emptyList()

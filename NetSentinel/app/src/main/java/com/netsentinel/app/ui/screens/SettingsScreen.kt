@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.AssignmentTurnedIn
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -142,6 +143,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavHostController) {
             }
         }
         item {
+            NavRow(Icons.Rounded.AssignmentTurnedIn, "Aufträge & Freigaben", "Dokumentierte Autorisierungen mit Auftraggeber, Bereich und Zeitraum") { nav.navigate(Routes.AUTHORIZATIONS) }
             NavRow(Icons.Rounded.Storage, "Schwachstellendatenbank", db.stats?.let { "${it.cveCount} CVEs · ${it.kevCount} KEV · EPSS ${it.epssDate ?: "?"}" } ?: db.message) { nav.navigate(Routes.DATABASE) }
             NavRow(Icons.Rounded.ReceiptLong, "Protokoll", "Root-Befehle, Scans, Exporte und Updates") { nav.navigate(Routes.AUDIT) }
             NavRow(Icons.Rounded.Gavel, "Lizenzen & Datenquellen", "Open-Source-Komponenten und Attributionen") { nav.navigate(Routes.LICENSES) }
@@ -270,6 +272,11 @@ fun LicensesScreen() {
         "Exploit-DB" to "Offensive Security – es werden nur EDB-Referenznummern gespeichert, kein Exploit-Code",
         "IEEE OUI Registry (MA-L/MA-M/MA-S)" to "Öffentliche Registrierungsdaten der IEEE Registration Authority",
         "nmap (optional, nicht enthalten)" to "Nmap Public Source License – wird nur genutzt, wenn bereits separat installiert",
+        "IANA RDAP Bootstrap Registry" to "Öffentliche Verzeichnisse der IANA (data.iana.org/rdap) – Werkzeug Whois/RDAP, Abfrage auf Anforderung",
+        "Shodan InternetDB" to "internetdb.shodan.io – kostenlos für nicht-kommerzielle Nutzung, nicht in kostenpflichtige Produkte einbauen; Abfrage nur auf Anforderung",
+        "ipify" to "api.ipify.org – Ermittlung der öffentlichen IP-Adresse, Abfrage nur auf Anforderung",
+        "Cloudflare Speed Test" to "speed.cloudflare.com – Messendpunkte für den Speedtest, nur auf Anforderung",
+        "Bluetooth SIG Assigned Numbers (Auszug)" to "Kleine, selbst gepflegte Auswahl öffentlicher Kennungen (Hersteller-IDs, Dienst-UUIDs) zur Geräteeinordnung; die vollständigen Listen werden nicht weitergegeben",
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {

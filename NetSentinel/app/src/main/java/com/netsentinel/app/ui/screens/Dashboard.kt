@@ -27,6 +27,8 @@ import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.rounded.WifiFind
 import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -236,6 +238,13 @@ fun DashboardScreen(vm: MainViewModel, nav: NavHostController) {
                         Text(ReportBuilder.date(history.last().first).substringBefore(' '), style = MaterialTheme.typography.labelSmall, color = NsColors.Muted)
                     }
                 }
+            }
+        }
+        // Quick access: passive environment survey and network tools
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KpiTile(Icons.Rounded.WifiFind, "Umgebung", "WLAN, Bluetooth, Tracker & Kameras", NsColors.Cyan, Modifier.weight(1f)) { nav.navigate(Routes.ENVIRONMENT) }
+                KpiTile(Icons.Rounded.Handyman, "Werkzeuge", "Ping, DNS, Whois, TLS, Mail, Speedtest …", NsColors.Violet, Modifier.weight(1f)) { nav.navigate(Routes.TOOLS) }
             }
         }
         // Network & system status

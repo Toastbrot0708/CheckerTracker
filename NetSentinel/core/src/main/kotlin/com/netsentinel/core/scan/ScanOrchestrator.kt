@@ -554,7 +554,7 @@ class ScanOrchestrator(private val env: ScanEnvironment) {
             startedAt = st.started,
             finishedAt = System.currentTimeMillis(),
             status = status,
-            scope = ScanScope(cfg.targets, cfg.authorizationConfirmed, st.started),
+            scope = ScanScope(cfg.targets, cfg.authorizationConfirmed, st.started, cfg.authorizationNote),
             network = st.network,
             devices = devices,
             findings = annotated,

@@ -13,7 +13,9 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.WifiFind
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -45,6 +47,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.netsentinel.app.ui.MainViewModel
 import com.netsentinel.app.ui.screens.AuditLogScreen
+import com.netsentinel.app.ui.screens.AuthorizationsScreen
+import com.netsentinel.app.ui.screens.BtDeviceDetailScreen
+import com.netsentinel.app.ui.screens.EnvironmentScreen
+import com.netsentinel.app.ui.screens.WifiApDetailScreen
+import com.netsentinel.app.ui.tools.ToolScreen
+import com.netsentinel.app.ui.tools.ToolsScreen
 import com.netsentinel.app.ui.screens.CompareScreen
 import com.netsentinel.app.ui.screens.DashboardScreen
 import com.netsentinel.app.ui.screens.DatabaseScreen
@@ -77,6 +85,17 @@ object Routes {
     const val AUDIT = "audit"
     const val DATABASE = "database"
     const val LICENSES = "licenses"
+    const val TOOLS = "tools"
+    const val TOOL = "tool/{id}"
+    const val AUTHORIZATIONS = "authorizations"
+    const val ENVIRONMENT = "environment"
+    const val WIFI_AP = "wifi/{bssid}"
+    const val BT_DEVICE = "bt/{address}"
+
+    fun tool(id: String) = "tool/$id"
+    fun authorizations(ssid: String? = null) = "authorizations" + (ssid?.let { "?ssid=${android.net.Uri.encode(it)}" } ?: "")
+    fun wifiAp(bssid: String) = "wifi/${android.net.Uri.encode(bssid)}"
+    fun btDevice(address: String) = "bt/${android.net.Uri.encode(address)}"
 
     fun device(key: String) = "device/${android.net.Uri.encode(key)}"
     fun finding(id: String) = "finding/$id"
@@ -99,7 +118,8 @@ private val titles = mapOf(
     Routes.DASHBOARD to "NetSentinel", Routes.TOPOLOGY to "Netzwerktopologie", Routes.DEVICES to "Geräte", Routes.FINDINGS to "Schwachstellen & Befunde",
     Routes.REPORTS to "Berichte & Export", Routes.HISTORY to "Scan-Verlauf", Routes.SETTINGS to "Einstellungen", Routes.AUDIT to "Protokoll",
     Routes.DATABASE to "Schwachstellendatenbank", Routes.LICENSES to "Lizenzen & Quellen", Routes.DEVICE to "Gerätedetails", Routes.FINDING to "Befunddetails",
-    Routes.COMPARE to "Scan-Vergleich",
+    Routes.COMPARE to "Scan-Vergleich", Routes.TOOLS to "Werkzeuge", Routes.TOOL to "Werkzeug", Routes.AUTHORIZATIONS to "Aufträge & Freigaben",
+    Routes.ENVIRONMENT to "Umgebung", Routes.WIFI_AP to "WLAN-Netz", Routes.BT_DEVICE to "Bluetooth-Gerät",
 )
 
 @Composable
@@ -126,6 +146,8 @@ fun AppRoot(vm: MainViewModel) {
                     },
                     actions = {
                         if (isTab) {
+                            IconButton(onClick = { nav.navigate(Routes.ENVIRONMENT) }) { Icon(Icons.Rounded.WifiFind, "Umgebung") }
+                            IconButton(onClick = { nav.navigate(Routes.TOOLS) }) { Icon(Icons.Rounded.Handyman, "Werkzeuge") }
                             IconButton(onClick = { nav.navigate(Routes.HISTORY) }) { Icon(Icons.Rounded.History, "Verlauf") }
                             IconButton(onClick = { nav.navigate(Routes.SETTINGS) }) { Icon(Icons.Rounded.Settings, "Einstellungen") }
                         }
@@ -178,6 +200,18 @@ fun AppRoot(vm: MainViewModel) {
                 composable(Routes.AUDIT) { AuditLogScreen(vm) }
                 composable(Routes.DATABASE) { DatabaseScreen(vm) }
                 composable(Routes.LICENSES) { LicensesScreen() }
+                composable(Routes.TOOLS) { ToolsScreen(nav) }
+                composable(Routes.ENVIRONMENT) { EnvironmentScreen(nav, vm) }
+                composable(Routes.WIFI_AP, arguments = listOf(navArgument("bssid") { type = NavType.StringType })) { e ->
+                    WifiApDetailScreen(android.net.Uri.decode(e.arguments?.getString("bssid").orEmpty()), nav, vm)
+                }
+                composable(Routes.BT_DEVICE, arguments = listOf(navArgument("address") { type = NavType.StringType })) { e ->
+                    BtDeviceDetailScreen(android.net.Uri.decode(e.arguments?.getString("address").orEmpty()))
+                }
+                composable(Routes.TOOL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> ToolScreen(e.arguments?.getString("id").orEmpty(), vm) }
+                composable("authorizations?ssid={ssid}", arguments = listOf(navArgument("ssid") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
+                    AuthorizationsScreen(vm, e.arguments?.getString("ssid"))
+                }
             }
         }
     }

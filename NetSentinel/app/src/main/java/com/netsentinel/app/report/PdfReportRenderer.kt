@@ -221,6 +221,7 @@ class PdfReportRenderer {
         canvas.drawText("NetSentinel – Security Audit Report", margin, 48f, tp(19f, true, Color.WHITE))
         canvas.drawText("${scan.mode.label} · ${date(scan.startedAt)} · Status: ${scan.status.label}", margin, 70f, tp(9.5f, false, Color.rgb(143, 216, 232)))
         canvas.drawText("Autorisierter Bereich: ${scan.scope.targets.joinToString()}", margin, 86f, tp(9.5f, false, Color.rgb(143, 216, 232)))
+        scan.scope.note?.let { canvas.drawText("Nachweis: ${it.take(110)}", margin, 101f, tp(8.5f, false, Color.rgb(143, 216, 232))) }
         y = 130f
         // Score + KPIs
         scan.score?.let { s ->

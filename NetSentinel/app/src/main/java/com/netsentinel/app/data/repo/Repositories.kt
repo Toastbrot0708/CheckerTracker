@@ -7,6 +7,7 @@ import com.netsentinel.app.data.db.FindingStateEntity
 import com.netsentinel.app.data.db.KnownDeviceEntity
 import com.netsentinel.app.data.db.ScanEntity
 import com.netsentinel.app.data.db.ScanSummary
+import com.netsentinel.app.data.db.AuthorizationEntity
 import com.netsentinel.app.data.db.ScopeEntity
 import com.netsentinel.app.data.db.SecretStore
 import com.netsentinel.core.model.Device
@@ -49,6 +50,9 @@ class AuditLogger(private val db: AppDatabase) {
         const val DB = "Datenbank"
         const val NETWORK = "Netzwerk"
         const val SETTINGS = "Einstellungen"
+        const val TOOLS = "Werkzeuge"
+        const val ENVIRONMENT = "Umgebung"
+        const val AUTHORIZATION = "Autorisierung"
     }
 }
 
@@ -183,4 +187,9 @@ class ScanRepository(private val db: AppDatabase) {
     fun observeScopes() = db.scopes().observe()
     suspend fun addScope(target: String, note: String?) = db.scopes().insert(ScopeEntity(target = target, note = note, confirmedAt = System.currentTimeMillis()))
     suspend fun deleteScope(id: Long) = db.scopes().delete(id)
+
+    // Documented authorisations (client, reference, scope, validity)
+    fun observeAuthorizations() = db.authorizations().observe()
+    suspend fun saveAuthorization(a: AuthorizationEntity) = db.authorizations().upsert(a)
+    suspend fun deleteAuthorization(id: Long) = db.authorizations().delete(id)
 }

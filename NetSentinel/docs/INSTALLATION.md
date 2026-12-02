@@ -7,7 +7,7 @@ Die gebaute APK liegt unter [`dist/`](../dist/). Unterstützt wird **Android 8.0
 ### Per ADB (empfohlen)
 
 ```bash
-adb install -r dist/NetSentinel-1.0.1-release.apk
+adb install -r dist/NetSentinel-1.2.0-release.apk
 ```
 
 ### Direkt auf dem Smartphone
@@ -27,6 +27,8 @@ adb install -r dist/NetSentinel-1.0.1-release.apk
 3. **Standort-Berechtigung** erteilen (Android gibt SSID/BSSID/WLAN-Scans nur damit frei) und
    **Benachrichtigungen** erlauben (Scan-Fortschritt). Der Standortdienst muss für WLAN-Infos eingeschaltet sein.
 4. Die Offline-Schwachstellendatenbank wird beim ersten Start importiert (einige Sekunden).
+4a. Für **Umgebung** (WLAN/Bluetooth) fragt die App beim ersten Scan nach Standort und – ab Android 12 – nach
+   **„Geräte in der Nähe“**. Der Standortdienst muss eingeschaltet sein, sonst liefert Android keine Scanergebnisse.
 5. „Neuen Scan starten“ → Modus wählen → Scanbereich prüfen → Autorisierung bestätigen → Start.
 
 ### Optional: nmap einbinden

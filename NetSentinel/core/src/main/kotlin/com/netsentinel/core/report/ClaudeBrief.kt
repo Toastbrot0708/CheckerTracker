@@ -37,6 +37,7 @@ object ClaudeBrief {
         appendLine("## 0. Kontext dieses Berichts")
         appendLine("- Erstellt: ${date(scan.finishedAt ?: scan.startedAt)} · Scan-Modus: ${scan.mode.label} · Status: ${scan.status.label}")
         appendLine("- Autorisierter Scanbereich: ${scan.scope.targets.joinToString()} (Autorisierung vom Betreiber bestätigt am ${date(scan.scope.confirmedAt)})")
+        scan.scope.note?.let { appendLine("- Autorisierungsnachweis: $it") }
         appendLine("- Werkzeug: NetSentinel ${scan.tool.appVersion} auf einem Android-Smartphone im selben Netz; Root: ${if (scan.tool.rootUsed) "ja" else "nein"}; nmap: ${if (scan.tool.nmapUsed) "ja" else "nein"}")
         appendLine("- CVE-Datenbasis: NVD (${scan.tool.cveCount} CVEs, Stand ${v(scan.tool.cveDbVersion)}), CISA KEV ${v(scan.tool.kevCatalogVersion)}, FIRST EPSS ${v(scan.tool.epssDate)}")
         appendLine("- Prüfmethodik: ausschließlich nicht-destruktive Prüfungen (Banner, Protokoll-Aushandlungen, TLS-ClientHello-Tests, unauthentifizierte Statusabfragen). Keine Exploits, keine Passwortversuche, keine Anmeldungen.")

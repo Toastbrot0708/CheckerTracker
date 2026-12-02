@@ -35,6 +35,7 @@ object MarkdownReport {
         appendLine("| Scan-Modus | ${scan.mode.label} |")
         appendLine("| Status | ${scan.status.label} |")
         appendLine("| Autorisierter Bereich | ${md(scan.scope.targets.joinToString())} (bestätigt am ${date(scan.scope.confirmedAt)}) |")
+        scan.scope.note?.let { appendLine("| Autorisierungsnachweis | ${md(it)} |") }
         appendLine("| Security Score | **${scan.score?.value ?: "–"}/100** (${scan.score?.label ?: "–"}, Prüfabdeckung ${scan.score?.coveragePercent ?: 0} %) |")
         appendLine("| Werkzeug | NetSentinel ${scan.tool.appVersion}, Root: ${if (scan.tool.rootUsed) "ja (${scan.tool.rootSolution})" else "nein"}, nmap: ${if (scan.tool.nmapUsed) "ja" else "nein"} |")
         appendLine()
@@ -164,6 +165,7 @@ object TextReport {
         appendLine("Datum:      ${date(scan.startedAt)}")
         appendLine("Modus:      ${scan.mode.label} (${scan.status.label})")
         appendLine("Bereich:    ${scan.scope.targets.joinToString()}")
+        scan.scope.note?.let { appendLine("Nachweis:   $it") }
         appendLine("Score:      ${scan.score?.value ?: "-"}/100 (${scan.score?.label ?: "-"}), Abdeckung ${scan.score?.coveragePercent ?: 0} %")
         appendLine()
         appendLine("ZUSAMMENFASSUNG"); appendLine("-".repeat(78))

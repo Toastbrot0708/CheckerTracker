@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}th,td{bord
 """
         val sb = StringBuilder()
         sb.append("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NetSentinel Security Audit Report – ${h(date(scan.startedAt))}</title><style>$css</style></head><body>")
-        sb.append("<header><h1>NetSentinel – Security Audit Report</h1><div class=\"sub\">${h(scan.mode.label)} · ${h(date(scan.startedAt))} · Bereich ${h(scan.scope.targets.joinToString())} · Status ${h(scan.status.label)}</div></header><main>")
+        sb.append("<header><h1>NetSentinel – Security Audit Report</h1><div class=\"sub\">${h(scan.mode.label)} · ${h(date(scan.startedAt))} · Bereich ${h(scan.scope.targets.joinToString())} · Status ${h(scan.status.label)}</div>${scan.scope.note?.let { "<div class=\"sub\">Autorisierungsnachweis: ${h(it)}</div>" } ?: ""}</header><main>")
         // Summary
         sb.append("<section><h2>Zusammenfassung für den Netzwerkbetreiber</h2><div style=\"display:flex;flex-wrap:wrap;gap:20px;align-items:center\">")
         score?.let { sb.append(gauge(it.value, it.label)) }

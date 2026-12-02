@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import com.netsentinel.app.data.repo.Authorizations
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -120,13 +122,15 @@ fun ScanScreen(vm: MainViewModel, nav: NavHostController, initialMode: String, b
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { vm.acknowledgeScan() }) { Text("Zurück zur Konfiguration") }
             }
-            ScanUiState.Idle -> SetupView(vm, initialMode, baseline, target)
+            ScanUiState.Idle -> SetupView(vm, initialMode, baseline, target) { nav.navigate("authorizations") }
         }
     }
 }
 
 @Composable
-private fun SetupView(vm: MainViewModel, initialMode: String, baselineArg: Long?, target: String) {
+private fun SetupView(vm: MainViewModel, initialMode: String, baselineArg: Long?, target: String, onManageAuthorizations: () -> Unit) {
+    val authorizations by vm.authorizations.collectAsStateWithLifecycle()
+    var authId by rememberSaveable { mutableStateOf<Long?>(null) }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val net by vm.network.collectAsStateWithLifecycle()
     val root by vm.rootState.collectAsStateWithLifecycle()
@@ -175,7 +179,28 @@ private fun SetupView(vm: MainViewModel, initialMode: String, baselineArg: Long?
             }
         }
         item {
-            SectionTitle("Autorisierter Scanbereich")
+            SectionTitle("Autorisierter Scanbereich", trailing = { TextButton(onClick = onManageAuthorizations) { Text("Aufträge") } })
+            val auth = authorizations.firstOrNull { it.id == authId }
+            if (authorizations.isNotEmpty()) {
+                Text(auth?.let { "Auftrag: ${it.title}" } ?: "Dokumentierten Auftrag wählen (optional)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = auth == null, onClick = { authId = null }, label = { Text("Kein Auftrag (eigenes Netz)") })
+                    authorizations.forEach { a ->
+                        val st = Authorizations.state(a)
+                        FilterChip(
+                            selected = a.id == authId,
+                            onClick = { authId = a.id; targetsText = Authorizations.targets(a).joinToString(", ") },
+                            label = { Text("${a.title} · ${Authorizations.validity(a)}${if (st != "gültig") " ($st)" else ""}") },
+                        )
+                    }
+                }
+                auth?.let { a ->
+                    if (!Authorizations.isValidAt(a)) Text("Dieser Auftrag ist ${Authorizations.state(a)} – ein Scan ist damit nicht zulässig.", color = NsColors.Red, style = MaterialTheme.typography.bodySmall)
+                    val ssidNow = net?.wifi?.ssid
+                    if (a.ssid != null && ssidNow != null && a.ssid != ssidNow) Text("Hinweis: Verbunden mit \"$ssidNow\", der Auftrag gilt für \"${a.ssid}\".", color = NsColors.Amber, style = MaterialTheme.typography.bodySmall)
+                    Text(Authorizations.summary(a), color = NsColors.Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             OutlinedTextField(
                 value = targetsText, onValueChange = { targetsText = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(if (mode == ScanMode.SINGLE_DEVICE) "IP-Adresse des Geräts" else "Ziele (CIDR, IP, Bereich)") },
@@ -253,13 +278,16 @@ private fun SetupView(vm: MainViewModel, initialMode: String, baselineArg: Long?
             }
         }
         item {
-            val canStart = authorized && validation.guard != null && (mode != ScanMode.REMEDIATION || baseline != null) && (portSet != PortSet.CUSTOM || mode != ScanMode.CUSTOM || !customPortList.isNullOrEmpty())
+            val selectedAuth = authorizations.firstOrNull { it.id == authId }
+            val authOk = selectedAuth == null || Authorizations.isValidAt(selectedAuth)
+            val canStart = authorized && authOk && validation.guard != null && (mode != ScanMode.REMEDIATION || baseline != null) && (portSet != PortSet.CUSTOM || mode != ScanMode.CUSTOM || !customPortList.isNullOrEmpty())
             Button(
                 onClick = {
                     var cfg = ScanConfig.preset(mode, targets, authorized, speed)
                     if (mode == ScanMode.CUSTOM) cfg = cfg.copy(portSet = portSet, customPorts = customPortList.orEmpty(), udpProbes = udp, serviceDetection = service, tlsAnalysis = tls,
                         tlsDeep = tlsDeep, httpChecks = http, httpPathChecks = httpPaths, smbChecks = smb, rdpChecks = smb, sshChecks = smb, cveMatching = cve, discovery = disc)
-                    cfg = cfg.copy(useNmap = nmap && root.nmapPath != null, nmapOsDetection = nmapOs, baselineScanId = if (mode == ScanMode.REMEDIATION) baseline else null)
+                    cfg = cfg.copy(useNmap = nmap && root.nmapPath != null, nmapOsDetection = nmapOs, baselineScanId = if (mode == ScanMode.REMEDIATION) baseline else null,
+                        authorizationNote = selectedAuth?.let { Authorizations.summary(it) })
                     duration.toIntOrNull()?.takeIf { it in 1..600 }?.let { cfg = cfg.copy(maxDurationMinutes = it) }
                     vm.startScan(cfg, if (mode == ScanMode.REMEDIATION) baseline else null)
                 },

@@ -18,6 +18,11 @@ import com.netsentinel.app.report.ExportManager
 import com.netsentinel.app.root.RootManager
 import com.netsentinel.app.scan.ScanController
 import com.netsentinel.app.scan.ScanService
+import com.netsentinel.app.data.repo.EnvironmentStore
+import com.netsentinel.app.platform.BluetoothSurveyProvider
+import com.netsentinel.app.platform.GattInfoReader
+import com.netsentinel.app.platform.OwnMarkers
+import com.netsentinel.app.platform.WifiSurveyProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,4 +69,9 @@ class AppContainer(val context: Context, private val testMode: Boolean = false) 
     val multicast by lazy { MulticastLockHolder(context) }
     val scanController by lazy { ScanController(context, this) }
     val exports by lazy { ExportManager(context, audit) }
+    val wifiSurvey by lazy { WifiSurveyProvider(context, oui) }
+    val btSurvey by lazy { BluetoothSurveyProvider(context, oui) }
+    val gattReader by lazy { GattInfoReader(context) }
+    val ownMarkers by lazy { OwnMarkers(secrets) }
+    val environment by lazy { EnvironmentStore() }
 }

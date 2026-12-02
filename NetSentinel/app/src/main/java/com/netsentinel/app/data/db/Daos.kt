@@ -110,6 +110,21 @@ interface ScopeDao {
 }
 
 @Dao
+interface AuthorizationDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(a: AuthorizationEntity): Long
+
+    @Query("SELECT * FROM authorizations ORDER BY confirmedAt DESC")
+    fun observe(): Flow<List<AuthorizationEntity>>
+
+    @Query("SELECT * FROM authorizations WHERE id = :id")
+    suspend fun get(id: Long): AuthorizationEntity?
+
+    @Query("DELETE FROM authorizations WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
 interface CveDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCves(list: List<CveEntity>)

@@ -138,3 +138,25 @@ data class MetaEntity(@PrimaryKey val key: String, val value: String)
 /** Cached online enrichment (MITRE/GHSA/OSV) for a CVE. */
 @Entity(tableName = "cve_enrichment")
 data class EnrichmentEntity(@PrimaryKey val cveId: String, val json: String, val fetchedAt: Long)
+
+/**
+ * Documented authorisation for a security test (client, reference, scope, validity). Linked to scans via the
+ * scope note, shown in reports – the written proof professional penetration tests require.
+ */
+@Entity(tableName = "authorizations")
+data class AuthorizationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Client / owner of the network, e.g. "Muster GmbH" or "Eigenes Heimnetz". */
+    val title: String,
+    val contact: String? = null,
+    /** Order number, ticket or contract reference. */
+    val reference: String? = null,
+    /** Authorised targets (CIDR, IPs, ranges), separated by line breaks or commas. */
+    val scope: String,
+    /** Optional Wi-Fi network the authorisation applies to. */
+    val ssid: String? = null,
+    val validFrom: Long? = null,
+    val validUntil: Long? = null,
+    val note: String? = null,
+    val confirmedAt: Long,
+)

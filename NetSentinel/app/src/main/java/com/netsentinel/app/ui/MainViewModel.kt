@@ -9,7 +9,9 @@ import com.netsentinel.app.NetSentinelApp
 import com.netsentinel.app.data.cve.Enrichment
 import com.netsentinel.app.data.db.ScanSummary
 import com.netsentinel.app.data.repo.AppSettings
+import com.netsentinel.app.data.db.AuthorizationEntity
 import com.netsentinel.app.data.repo.AuditLogger
+import com.netsentinel.app.data.repo.Authorizations
 import com.netsentinel.app.report.ExportFormat
 import com.netsentinel.app.scan.ScanUiState
 import com.netsentinel.core.model.FindingUserState
@@ -125,6 +127,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelScan() = c.scanController.cancel()
     fun acknowledgeScan() = c.scanController.acknowledge()
     fun deleteScope(id: Long) = viewModelScope.launch { c.scans.deleteScope(id) }
+
+    // ------------------------------------------------------------------------------------------ authorisations
+    val authorizations: StateFlow<List<AuthorizationEntity>> = c.scans.observeAuthorizations().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun saveAuthorization(a: AuthorizationEntity) = viewModelScope.launch {
+        c.scans.saveAuthorization(a)
+        c.audit.log(AuditLogger.AUTHORIZATION, if (a.id == 0L) "Auftrag/Freigabe dokumentiert: ${a.title}" else "Auftrag/Freigabe geändert: ${a.title}", Authorizations.summary(a))
+        toast("Auftrag gespeichert")
+    }
+
+    fun deleteAuthorization(a: AuthorizationEntity) = viewModelScope.launch {
+        c.scans.deleteAuthorization(a.id)
+        c.audit.log(AuditLogger.AUTHORIZATION, "Auftrag/Freigabe gelöscht: ${a.title}")
+    }
 
     // ------------------------------------------------------------------------------------------ root
     fun requestRoot() = viewModelScope.launch(Dispatchers.IO) {

@@ -17,16 +17,23 @@ NetSentinel/
 │   ├── topology/              Logische Topologie (nachgewiesen/vermutet) + Layout
 │   ├── scan/                  Orchestrator (7 Modi), Konfiguration, Passiv-Monitor, Diff, nmap-Integration
 │   ├── root/                  Whitelist der Root-Befehle + Parser
-│   └── report/                Markdown, HTML (+SVG), JSON, CSV, TXT, Claude Remediation Brief, Anonymisierung
+│   ├── report/                Markdown, HTML (+SVG), JSON, CSV, TXT, Claude Remediation Brief, Anonymisierung
+│   ├── tools/                 Werkzeug-Engine: Zielrichtlinie, Ping/Traceroute-Auswertung, DNS-Client (EDNS/DNSSEC, TCP),
+│   │                          RDAP (IANA-Bootstrap), Subnetzrechner, Wake-on-LAN, Website-/TLS-/Header-Check,
+│   │                          E-Mail-Sicherheit (SPF/DMARC/MTA-STS/TLS-RPT/STARTTLS), Socket-Test, öffentliche Daten
+│   └── wireless/              Passive WLAN-Bewertung, Evil-Twin- und Kanalanalyse, BLE-Advertisement-Parser,
+│                              Bluetooth-Einordnung, Tracker-Erkennung, Kamera-Finder, Umgebungsbericht
 ├── app/                       Android-App
 │   ├── data/db                Room + SQLCipher (Schlüssel im Android Keystore)
 │   ├── data/cve               Offline-CVE-Datenbank (Streaming-Import), Online-Updater, Anreicherung
 │   ├── data/repo              Scans, Einstellungen, Audit-Log
-│   ├── platform               ConnectivityManager/WifiManager, ICMP-Ping-Sockets, OUI, Selbst-Audit
+│   ├── platform               ConnectivityManager/WifiManager, ICMP-Ping-Sockets, OUI, Selbst-Audit,
+│   │                          WLAN-/Bluetooth-Scan, GATT-Leser (nur lesend), Werkzeug-Prozesse ohne Shell
 │   ├── root                   Persistente su-Shell, Root-Erkennung, privilegierte Operationen, nmap-Runner
 │   ├── scan                   Vordergrunddienst + Scan-Controller
 │   ├── report                 PDF-Renderer, Export (SAF, Teilen, Zwischenablage)
-│   └── ui                     Jetpack Compose (Material 3): Theme, Komponenten, Screens, Navigation
+│   └── ui                     Jetpack Compose (Material 3): Theme, Komponenten, Screens, Navigation,
+│                              Werkzeuge (ui/tools), Umgebung, Aufträge & Freigaben
 └── tools/
     ├── cve-seed/              Erzeugt app/src/main/assets/cvedb/seed.json.gz (NVD, KEV, EPSS, Exploit-DB)
     └── oui/                   Erzeugt app/src/main/assets/oui/oui.tsv.gz (IEEE MA-L/MA-M/MA-S)
@@ -61,6 +68,9 @@ gekennzeichnetes Teilergebnis statt Datenverlust.
 | Datenschutz | SQLCipher-verschlüsselte Datenbank, 256-Bit-Schlüssel per AES-GCM im Android Keystore geschützt; `allowBackup=false`; `FLAG_SECURE`; keine Telemetrie; Klartext-HTTP für App-eigene Verbindungen verboten |
 | Robuste Parser | Alle Binärparser mit Längenprüfung (`ByteReader`), DNS-Kompressions-Schleifenschutz, XML ohne DTD/Entities, Größen- und Zeitlimits, Bereinigung aller fremden Texte |
 | CSV-Sicherheit | Schutz vor Formel-Injection in CSV-Exporten |
+| Werkzeuge: Diagnose vs. Scan | `ToolTargets` klassifiziert Ziele (privat/öffentlich/reserviert). Einzelanfragen dürfen öffentliche Ziele ansprechen (Ping ≥ 1 s Intervall, ≤ 100 Pakete; Traceroute ≤ 30 Stationen, ein Paket je Station; ≤ 5 Weiterleitungen; eine TCP-Verbindung je Socket-Test). Mehrfachprüfungen (Portscan, LAN-Dienste) nur über `ScopeValidator` + Bestätigung |
+| Funkumgebung | Nur passiver Empfang (Beacons, Advertisements, Inquiry-Antworten); kein Verbinden mit fremden Geräten, kein Koppeln, keine Deauth-/Handshake-/WPS-Funktionen; GATT-Lesezugriff nur nach Eigentums-Bestätigung, ausschließlich lesend; Ergebnisse nur im Arbeitsspeicher, Exporte anonymisiert |
+| Aufträge | Tabelle `authorizations` (Room-Migration 1 → 2 ohne Datenverlust, getestet); abgelaufene oder noch nicht gültige Aufträge sperren den Scan; Nachweis wird als `ScanScope.note` in allen Berichten ausgegeben (bei anonymisierten Exporten entfernt) |
 
 ## Bewertung
 

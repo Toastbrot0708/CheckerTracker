@@ -18,6 +18,7 @@ Kotlin · Jetpack Compose · Material 3 · Room + SQLCipher · ARM64 · IPv4/IPv
 > NetSentinel ist ausschließlich für **eigene oder ausdrücklich autorisierte Netzwerke** bestimmt. Die App führt nur
 > **nicht-destruktive** Prüfungen durch: keine Exploits, keine Passwort- oder Standard-Zugangsdaten-Versuche,
 > keine Anmeldungen, keine Persistenz, keine dauerhaften Systemänderungen. Öffentliche Adressbereiche werden nicht gescannt.
+> Fremde WLANs und Bluetooth-Geräte werden nur **passiv** erfasst (siehe [Rechtlicher Rahmen](#rechtlicher-rahmen)).
 
 ## ✨ Highlights
 
@@ -32,6 +33,9 @@ Kotlin · Jetpack Compose · Material 3 · Room + SQLCipher · ARM64 · IPv4/IPv
 | 📄 | **Berichte** | PDF · HTML (mit SVG-Topologie) · Markdown · JSON · CSV · TXT – optional anonymisiert |
 | 🤖 | **Claude Remediation Brief** | Fertiger KI-Prompt + vollständiger technischer Maßnahmenbericht → exportieren oder in die Zwischenablage kopieren |
 | 🔐 | **Root, aber sicher** | Magisk/KernelSU/APatch, Befehls-Whitelist, Injection-Schutz, Audit-Log, verschlüsselte Datenbank |
+| 📡 | **Umgebung (passiv)** | WLAN-Netze mit Sicherheitsbewertung, Evil-Twin-Hinweisen und Kanalanalyse, Bluetooth/BLE-Geräte mit Einordnung, **Tracker-Erkennung** (AirTag/Find My, SmartTag, Tile, Google), **Kamera-Finder** |
+| 🧰 | **16 Netzwerk-Werkzeuge** | Ping, Traceroute, Port-/Socket-Test, LAN-Portscanner, DNS (inkl. DNSSEC), Whois/RDAP, Website-/TLS-Check, E-Mail-Sicherheit, öffentliche IP + externe Sicht, Speedtest, LAN-Dienste, Wake-on-LAN, Subnetzrechner, MAC-Hersteller … |
+| 📝 | **Aufträge & Freigaben** | Dokumentierte Autorisierung (Auftraggeber, Referenz, Bereich, Zeitraum, WLAN) – füllt den Scanbereich und steht als Nachweis in jedem Bericht |
 
 ## 📸 Oberfläche
 
@@ -57,7 +61,7 @@ Anthrazitfarbenes Dark-Design mit dezenten Neon-Akzenten (Cyan, Grün, Violett),
 ## 🚀 Schnellstart
 
 ```bash
-adb install -r dist/NetSentinel-1.0.1-release.apk
+adb install -r dist/NetSentinel-1.2.0-release.apk
 ```
 
 1. App öffnen → Nutzung nur für autorisierte Netze bestätigen
@@ -118,6 +122,49 @@ Alle Modi: Abbruch jederzeit (Teilergebnis bleibt erhalten), Timeouts, Geschwind
 * **Eigenes Smartphone:** ADB über Netzwerk, Patch-Level, SELinux-Modus, lauschende Sockets, Root-Status
 
 </details>
+
+## 📡 Umgebung: WLAN, Bluetooth, Tracker & Kameras
+
+Über das Symbol **Umgebung** (oben rechts oder auf der Übersicht) erfasst NetSentinel die Funkumgebung – **passiv**, also nur
+das, was jedes Gerät ohnehin empfängt:
+
+| Bereich | Was NetSentinel zeigt | Auswählen & prüfen |
+|---|---|---|
+| **WLAN** | SSID, BSSID, Hersteller, Kanal/Band/Breite, Signal, Verschlüsselung (offen, WEP, WPA, WPA2, WPA3, OWE, Enterprise), WPS, PMF, verborgene Netze, Werks-SSIDs, **Evil-Twin-Hinweise**, Kanalgrafik mit Empfehlung | Passive Bewertung für jedes Netz. **Aktiver Scan nur im verbundenen, autorisierten Netz** – Verbindung über die Android-WLAN-Einstellungen (NetSentinel sieht keine Passwörter), dann „Autorisierten Netzwerk-Scan starten“ |
+| **Bluetooth / BLE** | Name, Adresse und Adresstyp, Hersteller, Kategorie (Kopfhörer, Uhr, Telefon, Kamera …), Signal und grobe Entfernung, Dienste, Datenschutz-Hinweise (feste Adresse, Personenname im Gerätenamen, Sichtbarkeit) | „Mein Gerät“ markieren; **Geräteinformationen auslesen** (Hersteller, Modell, Firmware, Akku) nur für eigene Geräte, nur lesend, ohne Kopplung |
+| **Tracker** | Find-My-Geräte (z. B. AirTag, auch „vom Besitzer getrennt“), Samsung SmartTag, Tile, Chipolo, Google „Mein Gerät finden“ | Warnhinweis mit Empfehlung (Android-Tracker-Warnung, ggf. Polizei) |
+| **Kameras** | Kombiniert Hinweise aus dem letzten Netzwerk-Scan (RTSP, ONVIF, Hersteller), Kamera-Einrichtungs-WLANs und Bluetooth | Netzwerk-Kameras mit **„Gerät prüfen“** per nicht-destruktivem Einzelgerät-Scan (Autorisierung erforderlich). Videostreams werden nie geöffnet |
+
+Ergebnisse bleiben **nur im Arbeitsspeicher**; der Umgebungsbericht (Markdown) ist standardmäßig **anonymisiert**.
+
+## 🧰 Werkzeuge
+
+| Gruppe | Werkzeug | Zielbereich |
+|---|---|---|
+| Erreichbarkeit | **Ping** (Verlust, Min/Ø/Max, Jitter, Diagramm) · **Traceroute** · **Port- & Socket-Test** (Banner, TLS, eine Textzeile senden) | Diagnose – auch öffentliche Ziele |
+| | **Port-Scanner** (Schnell/Standard/1–1024/eigene Liste) | nur autorisiertes lokales Netz |
+| DNS & Domains | **DNS-Lookup** (A, AAAA, MX, TXT, NS, CNAME, SOA, PTR, SRV, CAA, DS, DNSKEY, HTTPS; DNSSEC-Status; UDP/TCP; Resolver wählbar) · **Whois/RDAP** (Domains, IP-Netze, AS-Nummern über die IANA-Verzeichnisse) | Diagnose / öffentliche Verzeichnisse |
+| Web, TLS & E-Mail | **Website- & TLS-Check** (Weiterleitungen, Zertifikat, Vertrauenskette, Hostname, Ablauf, Cipher, HSTS/CSP/… , Cookies, security.txt, robots.txt) · **E-Mail-Sicherheit** (MX, SPF, DMARC, DKIM, MTA-STS, TLS-RPT, CAA, optional STARTTLS) | Diagnose |
+| Lokales Netz | **Netzwerk-Info** · **LAN-Dienste** (Bonjour/mDNS, UPnP) · **Wake-on-LAN** · **Verbindungen & Tabellen** (ARP/NDP, Routen, offene Ports – Root) | eigenes Netz / dieses Gerät |
+| Internet | **Öffentliche IP & externe Sicht** (Netz-Inhaber per RDAP, aus dem Internet sichtbare Ports per Shodan InternetDB) · **Speedtest** | öffentliche Dienste |
+| Rechner | **Subnetzrechner** (IPv4/IPv6, Aufteilung) · **MAC-Hersteller** (IEEE OUI, Zufalls-MAC-Erkennung) | lokal |
+
+Jedes Ergebnis lässt sich kopieren; jede Ausführung steht im Protokoll.
+
+<a id="rechtlicher-rahmen"></a>
+
+## ⚖️ Rechtlicher Rahmen der neuen Funktionen
+
+NetSentinel ist so gebaut, dass die übliche Rechtslage (z. B. §§ 118a ff. StGB in Österreich, §§ 202a ff. StGB in Deutschland,
+DSGVO) eingehalten werden kann. Das ersetzt keine Rechtsberatung und keinen schriftlichen Prüfauftrag.
+
+* **Diagnose vs. Scan:** Einzelanfragen (Ping, DNS, eine TCP-Verbindung, eine Webseite) sind gewöhnlicher Netzverkehr und auch an
+  öffentliche Ziele erlaubt – mit Mindestabständen und Obergrenzen. Mehrfachprüfungen (Portscan, LAN-Dienste, Schwachstellenscan)
+  laufen nur in privaten bzw. lokalen Bereichen und nach ausdrücklicher Bestätigung der Berechtigung.
+* **Fremde Netze und Geräte:** nur passiver Empfang. Kein Verbinden, kein Koppeln, kein Trennen fremder Verbindungen (Deauth),
+  kein Mitschneiden von Handshakes, keine WPS-/Passwortangriffe, kein Öffnen von Kamerastreams.
+* **Nachweis:** Aufträge dokumentieren Auftraggeber, Referenz, Bereich und Zeitraum; abgelaufene Aufträge sperren den Scan.
+* **Datenschutz:** Umgebungsdaten nur im Arbeitsspeicher, Exporte anonymisiert, Markierungen eigener Geräte verschlüsselt gespeichert.
 
 ## 🧮 Nachvollziehbarer Security Score
 
@@ -209,17 +256,18 @@ PDF-Backend verfügbar, deshalb liegt hier die Chromium-Druckansicht des HTML-Be
 |---|---|
 | `:core:test` | IP/CIDR/IPv6-Parser, Versionsvergleich (OpenSSL-Buchstaben, OpenSSH-`p1`, ntp-`pN`, RC), Scope-Validierung, DNS-Codec (Schleifenschutz), sicherer XML-Parser (XXE), CVE-Matcher (Backports, ungenaue Versionen, Plattform-Bedingungen), Banner-Analyse, Root-Befehls-Whitelist (Injection), nmap-XML, Risiko/Score |
 | `:core:test` – **End-to-End** | Echter Scan gegen lokale Dienste (SSH-, HTTP-, Telnet-Server, JDK-TLS-Server, echtes Redis): Portscan, Diensterkennung, Terrapin-/TLS-/HTTP-/Redis-Befunde, CVE-Abgleich mit der echten Offline-Datenbank (z. B. CVE-2021-41773 inkl. KEV), Score, Topologie, alle Berichtsformate, Claude Brief, Anonymisierung |
-| `:app:testDebugUnitTest` | Robolectric-UI-Tests: App-Start, Navigation durch alle Screens, Scope-Validierung im Scan-Dialog, Claude Brief → Zwischenablage, Onboarding; Root-Shell-Protokoll (Marker, Exit-Codes, Quoting) gegen eine echte POSIX-Shell; Berichtserzeugung aus einer echten Datenbank |
+| `:core:test` – **Werkzeuge & Umgebung** | Zielrichtlinie (Injection, öffentlich/privat), ping-/Traceroute-Auswertung, Subnetzrechner v4/v6, Wake-on-LAN, SPF/DMARC, Sicherheits-Header, security.txt, RDAP; **echte lokale Server**: DNS über UDP mit TCP-Fallback, HTTP-Weiterleitungen, HTTPS mit selbstsigniertem Zertifikat, SMTP mit STARTTLS; WLAN-Sicherheit, Evil Twin, Kanalempfehlung, BLE-Advertisement-Parser, Tracker-Erkennung, Kamera-Finder, anonymisierter Umgebungsbericht |
+| `:app:testDebugUnitTest` | Robolectric-UI-Tests: App-Start, Navigation durch alle Screens, Scope-Validierung im Scan-Dialog, Claude Brief → Zwischenablage, Onboarding; Werkzeug-Katalog mit echter Berechnung, Umgebungs-Ansicht, Auftrag anlegen und im Scan-Dialog verwenden; Room-Migration 1 → 2 ohne Datenverlust; Root-Shell-Protokoll gegen eine echte POSIX-Shell; Berichtserzeugung aus einer echten Datenbank |
 
 ```bash
 ./gradlew :core:test :app:testDebugUnitTest
 ```
 
-**Teststatus dieses Builds:** Alle 37 Core-Tests (inkl. End-to-End-Scan gegen echte lokale Dienste) und alle
-App-Tests (Robolectric-UI, Root-Shell-Protokoll, Berichtserzeugung) bestehen; der Screenshot-Generator läuft nur mit
-`NS_SCREENSHOTS=1`. Ein Test auf einem physischen Android-Gerät bzw. Emulator war in der Build-Umgebung
-nicht möglich (keine Hardware-Virtualisierung) – die Android-spezifischen Teile (Ping-Sockets, WLAN-APIs, su-Shell,
-SQLCipher, PDF-Export, Vordergrunddienst) sind daher auf dem Zielgerät zu verifizieren.
+**Teststatus dieses Builds (1.2.0):** Alle 69 Core-Tests (inkl. End-to-End-Scan und Werkzeug-Tests gegen echte lokale
+Server) und alle 11 App-Tests bestehen; der Screenshot-Generator läuft nur mit `NS_SCREENSHOTS=1`. Ein Test auf einem
+physischen Android-Gerät bzw. Emulator war in der Build-Umgebung nicht möglich (keine Hardware-Virtualisierung) – die
+Android-spezifischen Teile (Ping-Prozess und Ping-Sockets, WLAN- und Bluetooth-Scan, GATT-Lesen, su-Shell, SQLCipher,
+PDF-Export, Vordergrunddienst) sind daher auf dem Zielgerät zu verifizieren.
 
 ## ⚠️ Grenzen der Analyse
 
@@ -229,6 +277,10 @@ SQLCipher, PDF-Export, Vordergrunddienst) sind daher auf dem Zielgerät zu verif
 * Ohne Root (Android 10+) fehlen MAC-Adressen und Geräte, die ICMP/TCP vollständig filtern.
 * UDP-Dienste werden nur über protokollspezifische Probes erkannt.
 * Firmware-Aktualität kann nur über bekannte CVEs/EOL-Daten bewertet werden, nicht über Herstellerportale.
+* WLAN-Scans: Android erlaubt Apps im Vordergrund 4 Scans je 2 Minuten; danach werden die zuletzt empfangenen Netze angezeigt.
+  Standortberechtigung und eingeschalteter Standortdienst sind Voraussetzung.
+* Bluetooth: Klassifizierung, Entfernung und Tracker-Erkennung sind Schätzungen aus Advertisements; zufällige Adressen
+  rotieren, ein Gerät kann daher mehrfach erscheinen. Chip-/Firmware-Schwachstellen (z. B. BrakTooth) sind passiv nicht feststellbar.
 
 ## 📁 Projektstruktur
 

@@ -98,7 +98,7 @@ object Anonymizer {
             else -> e
         }
         val out = json.decodeFromJsonElement(ScanResult.serializer(), walk(tree, null))
-        return Result(out.copy(limitations = out.limitations + "Dieser Bericht wurde anonymisiert: IP-/MAC-Adressen, Namen und SSIDs sind durch Pseudonyme ersetzt (Dokumentations-Adressbereiche nach RFC 5737/3849). Freitext-Banner können weitere identifizierende Angaben enthalten."), count)
+        return Result(out.copy(scope = out.scope.copy(note = out.scope.note?.let { "dokumentiert (für die Weitergabe entfernt)" }), limitations = out.limitations + "Dieser Bericht wurde anonymisiert: IP-/MAC-Adressen, Namen und SSIDs sind durch Pseudonyme ersetzt (Dokumentations-Adressbereiche nach RFC 5737/3849). Freitext-Banner können weitere identifizierende Angaben enthalten."), count)
     }
 
     private val EMAIL = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
